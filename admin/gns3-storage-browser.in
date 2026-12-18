@@ -1,0 +1,131 @@
+#!/usr/bin/python3 -I
+import os, sys, re, subprocess, fcntl, stat, pathlib, pwd, time
+MARK='/var/lib/gns3-manager/storage-expansion.pending'
+D='/var/lib/gns3-storage/gns3-disk.img'; M='/gns3'; G=1024**3
+os.environ['PATH']='/usr/sbin:/usr/bin:/sbin:/bin'; os.environ['LC_ALL']='C'
+os.chdir('/')
+def run(*args, allowed=(0,)):
+    r=subprocess.run(args,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    if r.returncode not in allowed: raise RuntimeError(args[0]+': '+r.stdout[-1000:])
+    return r.stdout.strip()
+def check(ok,msg):
+    if not ok: raise RuntimeError(msg)
+def mounted(): return os.path.ismount(M)
+def main():
+    recover=len(sys.argv)==2 and sys.argv[1]=='--recover-allocation'
+    check(os.geteuid()==0 and len(sys.argv)==2 and (recover or re.fullmatch('[1-9][0-9]{0,2}',sys.argv[1])),'Invalid request')
+    if recover: check('PKEXEC_UID' in os.environ or 'SUDO_UID' in os.environ,'Recovery requires administrator authorization')
+    uid=int(os.environ.get('PKEXEC_UID',os.environ.get('SUDO_UID','-1') if recover else '-1')); check(uid>0 and os.stat(M).st_uid==uid,'Unexpected caller')
+    user=pwd.getpwuid(uid).pw_name
+    fd=os.open('/var/lib/gns3-manager/operation.lock',os.O_RDWR|os.O_NOFOLLOW)
+    st=os.fstat(fd); check(stat.S_ISREG(st.st_mode) and st.st_uid==0,'Invalid lock')
+    try: fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except BlockingIOError: print('Another management operation is running'); return 75
+    def stopped():
+        for unit in ('gns3-server.service','gns3-gui.service'):
+            out=run('/usr/sbin/runuser','-u',user,'--','/usr/bin/env',f'XDG_RUNTIME_DIR=/run/user/{uid}',f'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{uid}/bus','/usr/bin/systemctl','--user','show',unit,'-p','ActiveState','--value')
+            check(out=='inactive',unit+' must be stopped')
+        cg=pathlib.Path(f'/sys/fs/cgroup/user.slice/user-{uid}.slice/user@{uid}.service/gns3.slice')
+        check(not any(p.read_text().strip() for p in cg.rglob('cgroup.procs')),'GNS3 processes remain')
+    check(os.path.lexists(MARK)==recover,'Pending recovery state does not match request')
+    stopped(); check(mounted(),'Storage not mounted')
+    st=os.lstat(D); check(stat.S_ISREG(st.st_mode) and st.st_uid==0 and st.st_nlink==1 and st.st_mode&0o777==0o600,'Invalid backing disk')
+    src=run('findmnt','-n','-o','SOURCE','--mountpoint',M)
+    check(src in run('losetup','-j',D,'-n','-O','NAME').splitlines(),'Wrong backing disk')
+    check(run('findmnt','-n','-o','FSTYPE','--mountpoint',M)=='ext4','Wrong filesystem')
+    uuid=run('findmnt','-n','-o','UUID','--mountpoint',M)
+    check(uuid=='@DISK_UUID@' and uuid==run('blkid','-p','-s','UUID','-o','value',D),'UUID mismatch')
+    if recover:
+        marker=os.lstat(MARK)
+        check(stat.S_ISREG(marker.st_mode) and marker.st_uid==0 and marker.st_nlink==1 and marker.st_mode&0o777==0o600,'Invalid marker')
+        check(pathlib.Path(MARK).read_text().split()==[str(uid),str(st.st_size)],'Pending target differs from backing size')
+        journal=pathlib.Path('/var/lib/gns3-manager/storage-expansion.log')
+        check(journal.read_text().splitlines()[-2:]==['FAILURE: Allocation verification failed','If expansion began, guard retained; inspect before restarting GNS3. Do not manually truncate backing disk.'],'Not the supported allocation-only failure')
+        free=os.statvfs(D); check(free.f_bavail*free.f_frsize>=max(0,st.st_size-st.st_blocks*512)+10*G,'Insufficient reserve')
+        if 'PKEXEC_UID' not in os.environ: check(input('Verified external backup and stopped appliances? Type RECOVER to continue: ')=='RECOVER','Cancelled')
+        stopped(); run('umount',M)
+        run('udevadm','settle'); check(not run('losetup','-j',D),'Loop still attached')
+        run('e2fsck','-f','-n',D)
+        info=run('dumpe2fs','-h',D)
+        count,block=(int(re.search(r'^'+key+r':\s*(\d+)$',info,re.M).group(1)) for key in ('Block count','Block size'))
+        check(count*block==st.st_size,'Filesystem geometry differs from backing')
+        run('fallocate','-l',str(st.st_size),D)
+        with open(D,'rb') as f: os.fsync(f.fileno())
+        run('e2fsck','-f','-n',D)
+        check(os.stat(D).st_size==st.st_size and os.stat(D).st_blocks*512>=st.st_size,'Allocation verification failed')
+        run('mount',M)
+        check(mounted() and run('findmnt','-n','-o','UUID','--mountpoint',M)==uuid and run('findmnt','-n','-o','SOURCE','--mountpoint',M) in run('losetup','-j',D,'-n','-O','NAME').splitlines(),'Remount verification failed')
+        check(os.stat(D).st_blocks*512>=st.st_size,'Allocation verification failed after mount')
+        fs=os.statvfs(M); check(st.st_size*.90<=fs.f_blocks*fs.f_frsize<=st.st_size,'Capacity verification failed')
+        with journal.open('a') as f:
+            f.write('Allocation-only recovery verified; capacity unchanged.\n'); f.flush(); os.fsync(f.fileno())
+        os.unlink(MARK)
+        print('[PASS] Allocation recovery verified; guard cleared.'); return 0
+    target=int(sys.argv[1])*G; check(target!=st.st_size and target>=5*G,'Choose a different capacity of at least 5 GiB')
+    shrinking=target<st.st_size
+    fs=os.statvfs(M); check(not shrinking or target >= st.st_size-fs.f_bavail*fs.f_frsize+2*G,'Insufficient filesystem headroom')
+    free=os.statvfs(D); check(shrinking or free.f_bavail*free.f_frsize>=target-st.st_size+max(0,st.st_size-st.st_blocks*512)+10*G,'Insufficient safe capacity')
+    # Root journal survives unmount. Never truncate the image on failure.
+    journal='/var/lib/gns3-manager/storage-expansion.log'
+    def stage(msg):
+        with open(journal,'a') as f:
+            f.write(msg+'\n'); f.flush(); os.fsync(f.fileno())
+        print(msg,flush=True)
+    old_capacity=os.statvfs(M).f_blocks*os.statvfs(M).f_frsize
+    stage(f'Resize requested: {st.st_size//G} -> {target//G} GiB')
+    # Persistent guard is checked by both managed service units.
+    marker=os.open(MARK,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    with os.fdopen(marker,'w') as f:
+        f.write(f'{uid} {target}\n'); f.flush(); os.fsync(f.fileno())
+    def clear():
+        os.unlink(MARK)
+    def verify_mount():
+        check(mounted() and run('findmnt','-n','-o','UUID','--mountpoint',M)==uuid,'Remount verification failed')
+        check(run('findmnt','-n','-o','SOURCE','--mountpoint',M) in run('losetup','-j',D,'-n','-O','NAME').splitlines(),'Wrong remounted device')
+    unmounted=False
+    try:
+        stopped(); run('umount',M); unmounted=True; stage('Unmounted')
+        run('udevadm','settle'); check(not run('losetup','-j',D),'Loop still attached')
+        run('e2fsck','-f','-p',D,allowed=(0,1)); stage('Filesystem check passed')
+        if shrinking:
+            def geometry():
+                info=run('dumpe2fs','-h',D)
+                return tuple(int(re.search(r'^'+key+r':\s*(\d+)$',info,re.M).group(1)) for key in ('Block count','Block size'))
+            count,block=geometry()
+            minimum=int(re.search(r'Estimated minimum size of the filesystem:\s*(\d+)',run('resize2fs','-P',D)).group(1))
+            check(target%block==0 and target//block>=minimum+(2*G)//block,'Target below conservative offline minimum')
+            run('resize2fs',D,str(target//block)); stage('Filesystem reduced')
+            run('e2fsck','-f','-p',D,allowed=(0,1))
+            count,block=geometry(); check(count*block==target,'Reduced geometry mismatch; backing retained')
+            with open(D,'r+b') as f:
+                f.truncate(target); f.flush(); os.fsync(f.fileno())
+            stage('Backing reduced')
+        else:
+            run('fallocate','-l',str(target),D); stage('Backing expanded')
+            run('resize2fs',D); stage('Filesystem expanded')
+            run('fallocate','-l',str(target),D)
+        run('e2fsck','-f','-p',D,allowed=(0,1)); stage('Final filesystem check passed')
+        run('fallocate','-l',str(target),D)
+        with open(D,'rb') as f: os.fsync(f.fileno())
+        run('mount',M); verify_mount()
+        check(os.stat(D).st_size==target and os.stat(D).st_blocks*512>=target,'Allocation verification failed')
+        fs=os.statvfs(M); capacity=fs.f_blocks*fs.f_frsize
+        check((capacity<old_capacity if shrinking else capacity>old_capacity) and capacity>=target*0.90 and capacity<=target,'Filesystem capacity verification failed')
+        stage(f'Resize completed; usable capacity {capacity/G:.2f} GiB.'); clear(); return 0
+    except Exception as e:
+        stage('FAILURE: '+str(e))
+        if not unmounted and mounted():
+            verify_mount(); clear(); stage('Original mount retained; no expansion performed.')
+        elif not mounted():
+            try:
+                run('udevadm','settle'); check(not run('losetup','-j',D),'Loop still attached')
+                run('e2fsck','-f','-p',D,allowed=(0,1)); run('mount',M); verify_mount()
+                stage('Safe remount completed; expansion remains unverified.')
+            except Exception as recovery:
+                stage('Recovery failed: '+str(recovery))
+        stage('If expansion began, guard retained; inspect before restarting GNS3. Do not manually truncate backing disk.')
+        return 1
+if __name__=='__main__':
+    os.umask(0o077)
+    try: sys.exit(main())
+    except Exception as e: print(str(e),file=sys.stderr); sys.exit(1)

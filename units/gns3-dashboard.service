@@ -1,0 +1,14 @@
+[Unit]
+Description=GNS3 Web Management Console
+ConditionPathIsMountPoint=/gns3
+
+[Service]
+UMask=0077
+Type=simple
+WorkingDirectory=%h
+ExecStart=/usr/bin/python3 /gns3/scripts/gns3-health-web.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

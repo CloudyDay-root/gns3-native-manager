@@ -1,0 +1,15 @@
+[Unit]
+ConditionPathExists=!/var/lib/gns3-manager/storage-expansion.pending
+ConditionPathIsMountPoint=/gns3
+Description=GNS3 Native Server
+
+[Service]
+UMask=0077
+SendSIGKILL=no
+ExecStartPre=/usr/bin/mountpoint -q /gns3
+Type=exec
+Slice=gns3.slice
+ExecStart=/gns3/scripts/run-server.sh
+KillMode=control-group
+TimeoutStopSec=60
+Restart=no

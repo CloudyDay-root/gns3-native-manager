@@ -1,0 +1,14 @@
+[Unit]
+Description=GNS3 Resource Management
+
+[Slice]
+CPUAccounting=yes
+MemoryAccounting=yes
+TasksAccounting=yes
+
+CPUQuota=400%
+CPUWeight=50
+
+MemoryHigh=9G
+MemoryMax=10G
+MemorySwapMax=2G

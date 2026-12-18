@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=GNS3 Management Console
+Exec=xdg-open http://127.0.0.1:8765/
+Icon=network-workgroup
+Terminal=false
+Categories=Network;
