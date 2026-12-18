@@ -2,7 +2,7 @@
 
 Run GNS3 directly on Ubuntu Desktop. The local dashboard starts and stops the GNS3 server and desktop GUI, shows resource use and temperatures, and manages CPU, memory, swap and a dedicated storage disk.
 
-**v1.0.0-rc.2 · Release candidate**
+**v1.0.0-rc.3 · Release candidate**
 This build is for evaluation on a clean test system. Installation allocates a 15 GiB disk and changes the system mount configuration. Complete removal deletes that disk and everything on it.
 
 [Installation](INSTALL.md) · [First login](#first-login) · [Manual backup](#manual-backup) · [Removal](REMOVE.md) · [Testing and limitations](#testing-and-limitations) · [License](LICENSE)

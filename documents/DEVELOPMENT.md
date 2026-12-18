@@ -10,7 +10,7 @@ Run from the repository root. Stop if the working tree has unexpected changes or
 git status --short
 git log -1 --oneline
 sha256sum --check --quiet SHA256SUMS
-git switch -c improve-chart-labels
+git switch -c my-change-name
 ```
 
 Choose a new branch name for each task. A downloaded source archive can be checked with the checksum command alone. For changes intended for review, work from a clone so the diff retains its history.
@@ -23,7 +23,7 @@ When adding a runtime file, add its basename to [runtime.list](../runtime.list).
 
 ## Updating the manifest
 
-The installer and uninstaller verify SHA256SUMS, including documentation. Review changes and stage only intended paths. The example below rebuilds the manifest from the Git index. First make sure the index contains every intended change and no private files. This example uses the repository’s simple filenames.
+The installer and uninstaller verify SHA256SUMS, including documentation. Review changes and stage only intended paths. Rebuild the manifest only after reviewing the index for private files. The command records binary-safe checksums for the tracked paths.
 
 ```bash
 git diff --cached --name-status
