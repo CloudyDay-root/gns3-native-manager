@@ -1,0 +1,27 @@
+# AI-independent developer handover
+
+You can maintain GNS3 Native Manager with the public source and a text editor. No chat history, AI service, original developer machine or private configuration is required. This guide also works as context for a coding assistant if you choose to use one.
+
+## Start here
+
+1. Read the [supported versions](../README.md#supported-gns3-version) and [testing limits](../README.md#testing-and-limitations). The manager release number and dashboard version are separate.
+2. Follow [Development](DEVELOPMENT.md) to check your starting tree. The source is Python, shell scripts, service definitions and embedded web assets. There is no frontend build step.
+3. Trace your change in [Architecture](ARCHITECTURE.md). For example, a CPU weight change starts in the dashboard, passes through the resource executor and updates the user slice. Check the effective weight and the activity record.
+4. Pick one [roadmap item](ROADMAP.md) or reproduce a reported problem with synthetic data. Write down the expected behavior, failure case and rollback before editing.
+5. Follow [Testing](TESTING.md), [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md). Record user-visible changes in the [changelog](CHANGELOG.md).
+
+## Example first change
+
+To improve a chart label, inspect the embedded HTML and the interactiveGraph function in [the dashboard](../runtime/gns3-health-web.py). Trace the displayed text back to its sample timestamp. Keep units, tooltip times and the latest point consistent. Test narrow and wide layouts, pause and resume, theme changes and missing samples. Label-only changes should leave service operations and access checks untouched.
+
+## Handing work to the next contributor
+
+Include these details in the pull request or a local work note. Use synthetic examples and remove personal information.
+
+- Starting release or commit and target platform
+- User problem, expected outcome and steps to reproduce
+- Files changed and assumptions about installed data
+- Tests run, results, simulated parts and outstanding risks
+- Migration and rollback procedure, followed by the next unfinished step
+
+If using an AI assistant, provide the relevant public files, the issue and a small synthetic example. Keep private logs, local paths, tokens, backups, images and databases out of prompts. Review suggested commands before executing them. The [disclaimer](../DISCLAIMER.md) covers AI assistance and operational risks.
