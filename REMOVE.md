@@ -15,6 +15,14 @@ AI tools helped develop the removal process and its instructions. Read the [AI d
 | Purge | `./uninstall.sh purge --dry-run` | `./uninstall.sh purge --apply` | Type PURGE. Also removes dashboard authentication, affinity, known resource overrides and server and GUI preferences. Projects, images, templates, mixed account database, signing material and other user files remain private on the mounted disk. |
 | Complete removal | `./uninstall.sh complete --dry-run` | `./uninstall.sh complete --apply` | Type DELETE ALL GNS3 DATA. Permanently removes the entire verified managed disk including personal files and internal backups. Removes the tagged mount entry and reclaims the backing allocation. |
 
+## Personal files
+
+Uninstall and purge retain project folders, images and the controller database containing user templates. Purge removes the specific preferences and authentication files listed above. Files stored inside the application scripts or private Python environment are part of the application removal scope. Move personal work from those locations before proceeding.
+
+Complete removal deletes everything on the managed disk, including projects, images and backups under /gns3. Ordinary files in the desktop user's Documents, Downloads or other directories outside the managed paths are outside that disk deletion scope. Manager service files and shortcuts in the home directory are still removed as listed in the [installation paths](INSTALL.md#installed-files-and-locations).
+
+Custom project or image locations outside /gns3 need a separate backup. A backup outside /gns3 on the same physical drive can survive removal of the managed disk, but it cannot protect against failure of that drive. Follow the [backup procedure](README.md#manual-backup) and verify the contents before confirming removal.
+
 For retained storage verify /gns3 is still mounted and inspect your project and image folders. For complete removal verify /gns3 is unmounted, the tagged entry is gone and the backing file is absent. Check the service and menu entries have been removed. External backups including /gns3-original-backup must remain intact.
 
 If a check fails, stop. Some earlier changes can already have taken effect. Keep the disk and backup intact, check the message and inspect the mount and service state before further action. Never manually delete the lock, disk or mount entry to bypass a refusal.

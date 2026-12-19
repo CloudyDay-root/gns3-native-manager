@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.0-rc.4
+
+- Documented application and Linux integration paths, automatic GNS3 installation, and personal-data retention across removal modes.
+- Documentation only. Runtime and installer behavior are unchanged.
+
 ## v1.0.0-rc.3
 
 - Refined contributor setup and manifest regeneration instructions. No application behavior changes.

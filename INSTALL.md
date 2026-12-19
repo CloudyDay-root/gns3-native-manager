@@ -31,6 +31,30 @@ Stop on any checksum or preflight failure. After both checks pass, review the pr
 
 The installer asks for INSTALL and uses sudo only for the reviewed storage and policy script. It creates /var/lib/gns3-storage/gns3-disk.img, the /gns3 mount, a tagged /etc/fstab entry, /var/lib/gns3-manager with its shared lock, two helpers in /usr/local/libexec and two Polkit policies. No existing GNS3 installation is supported. The script installs GNS3 server and GUI 3.0.6 and PyQt6 6.12.1 into /gns3/venv, installs the manager, creates a desktop menu entry and starts the dashboard at login. Supply a unique dashboard password of 12–256 characters twice. CPU affinity includes all available CPUs. Initial limits are four CPUs, weight 50, 9 GiB memory high, 10 GiB maximum and 2 GiB swap ceiling.
 
+## Installed files and locations
+
+Most application files and lab data live under /gns3. System integration uses the standard Linux paths listed below. The installer downloads GNS3 Server and GUI automatically. Install the listed system prerequisites first.
+
+| Location | Contents |
+|---|---|
+| /gns3/scripts | Manager runtime scripts |
+| /gns3/venv | Python environment containing GNS3 Server, GUI and PyQt6 |
+| /gns3/config | Settings, credentials and controller database |
+| /gns3/projects and /gns3/images | Personal projects, saved device state and device images |
+| Other data directories under /gns3 | See the [full data inventory](README.md#where-data-lives) |
+| /gns3/logs, /gns3/cache and /gns3/backup | Logs, cached files and any internal backups |
+| /var/lib/gns3-storage/gns3-disk.img | The backing file mounted at /gns3 |
+| /var/lib/gns3-manager | Installation receipt, operation lock, mount-table backup and recovery records |
+| ~/.config/systemd/user | Manager service definitions and resource slice |
+| ~/.config/systemd/user.control/gns3.slice.d | Resource overrides saved by systemd |
+| ~/.local/share/applications/gns3-management.desktop | Desktop menu shortcut |
+| /usr/local/libexec/gns3-storage-browser | Privileged storage helper |
+| /usr/local/libexec/gns3-dashboard-recovery-authorize | Dashboard recovery authorization helper |
+| /usr/share/polkit-1/actions/org.gns3native.*.policy | Manager administrator authorization policies |
+| /etc/fstab | Tagged entry for mounting the managed disk |
+
+System prerequisites such as QEMU, VPCS and uBridge use their distribution package locations. Shared packages remain installed when the manager is removed. Keep the matching release directory outside /gns3 for removal and recovery.
+
 ## Verify and secure the first session
 
 1. Check the mount and dashboard with the commands below. Open GNS3 Management Console or http://127.0.0.1:8765/ and sign in.
