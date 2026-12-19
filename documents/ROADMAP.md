@@ -1,11 +1,11 @@
 # Development roadmap
 
-These are possible contributions. No delivery dates are promised. Start with a small proposal and define how a reviewer can verify the result.
+These are optional future contributions to Native Lab Manager, not features promised by v1.0.0-rc.5. Full clean-host verification remains a release gate. No delivery dates are promised. Start with a small proposal and define how a reviewer can verify the result.
 
 | Area | First contribution | Evidence of success |
 |---|---|---|
-| Upgrade and rollback | Specify which versions can be upgraded and how to detect an incompatible installation. | A dry run explains each change. A failed test migration leaves a recoverable previous version. |
-| Backup and restore | Add a preview of files included, excluded or requiring separate handling. | A synthetic project round trip preserves device state and permissions without exporting live credentials. |
+| Portable installation, upgrade and rollback | Specify which versions can be upgraded and how to detect an incompatible installation. | A dry run explains each change. A failed test migration leaves a recoverable previous version. |
+| Automated backup, restore and migration | Add a preview of files included, excluded or requiring separate handling. Manual instructions already exist; there is no automated backup page. | A synthetic project round trip preserves device state and permissions without exporting live credentials. |
 | QEMU and KVM | Exercise a small topology using an image the tester is permitted to use. | Devices boot, links pass traffic and resource limits apply. No device images enter Git. |
 | Packet capture | Verify capture on an isolated test link. | The desktop user can capture authorized test traffic without running the GUI as root. |
 | Installation coverage | Test the documented setup on a clean target system. | Record prerequisite checks, setup, reboot, removal and data retention for each mode. |

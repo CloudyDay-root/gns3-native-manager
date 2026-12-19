@@ -1,6 +1,6 @@
 # Architecture
 
-The manager runs on one Ubuntu desktop account. The browser talks to the manager on loopback port 8765. The GNS3 GUI and native Web UI use the controller on loopback port 3080. These interfaces have separate authentication.
+Native Lab Manager release v1.0.0-rc.5 uses dashboard v9.29.3. The public name is independent; the existing internal paths, service names, browser preference keys and authorization identifiers are intentionally unchanged to avoid changing the safety and removal contract. The manager runs on one Ubuntu desktop account. The browser talks to the manager on loopback port 8765. The GNS3 GUI and native Web UI use the controller on loopback port 3080. These interfaces have separate authentication.
 
 | Area | Source | Responsibility |
 |---|---|---|
@@ -11,6 +11,12 @@ The manager runs on one Ubuntu desktop account. The browser talks to the manager
 | Storage | [setup](../prepare-storage.sh) and [helper template](../admin/gns3-storage-browser.in) | Create the managed disk, bind the helper to its UUID and verify storage operations |
 | Activity and logs | [activity logger](../runtime/activity-logger.py) and [server wrapper](../runtime/secure-gns3-server.py) | Management events and native server log redaction |
 | Installation | [installer](../install.sh) and [removal logic](../remove.py) | Install listed files and check ownership and receipt before removal |
+
+## Dashboard and observations
+
+The seven pages are Overview, Management, Resources, Storage, Activity logs, Diagnostics and Settings. There is no automated Backup & Restore page. The dashboard periodically calls the authenticated read-only sampling endpoint and renders resource/temperature graphs, management state, configuration verification and diagnostics. Logs are bounded excerpts from the native server log and are not a manager incident history. Activity records are separate.
+
+The browser derives the eight [notification categories](../README.md#manager-notifications) from sampled data and current-session management results. A dismiss is in memory; warning mutes and timed snoozes use browser-local storage per origin. Escalation is reevaluated on each successful sample. Optional browser notifications are session-dependent. No separate monitoring service, background alert daemon or upstream GNS3 event ingestion is added. Alerts do not grant privileges or control resources.
 
 ## Follow a request
 

@@ -1,11 +1,14 @@
-# GNS3 Native Manager
+# Native Lab Manager
 
-Run GNS3 directly on Ubuntu Desktop. The local dashboard starts and stops the GNS3 server and desktop GUI, shows resource use and temperatures, and manages CPU, memory, swap and a dedicated storage disk.
+An independent, open-source management dashboard for native GNS3 installations on Ubuntu Linux. Run GNS3 directly on Ubuntu Desktop. The local dashboard starts and stops the GNS3 server and desktop GUI, shows resource use and temperatures, and manages CPU, memory, swap and a dedicated storage disk.
 
-**v1.0.0-rc.4 · Release candidate**
-This build is for evaluation on a clean test system. Installation allocates a 15 GiB disk and changes the system mount configuration. Complete removal deletes that disk and everything on it.
+**v1.0.0-rc.5 · Release candidate · 20 December 2026**
 
-[Installation](INSTALL.md) · [First login](#first-login) · [Manual backup](#manual-backup) · [Removal](REMOVE.md) · [Testing and limitations](#testing-and-limitations) · [License](LICENSE)
+Native Lab Manager is an independent community project, not affiliated with, endorsed by or sponsored by SolarWinds or GNS3. GNS3 is a registered trademark of SolarWinds; its name identifies the compatible upstream software only. Other third-party marks belong to their respective owners.
+
+This build is for evaluation on a clean test system. Native Lab Manager is intended for personal use, education, research, experimentation and network laboratories. It has not undergone enterprise-grade stabilization, long-term or scalability testing, a comprehensive security audit, or production-readiness certification. Commercial, enterprise-production and mission-critical deployments are not recommended; their suitability has not been established. This is an intended-use and readiness statement, not a restriction on the rights granted by GPL-3.0-only. Installation allocates a 15 GiB disk and changes the system mount configuration. Complete removal deletes that disk and everything on it.
+
+[Installation](INSTALL.md) · [First login](#first-login) · [Notifications](#manager-notifications) · [Manual backup](#manual-backup) · [Removal](REMOVE.md) · [Testing and limitations](#testing-and-limitations) · [License](LICENSE)
 
 **Want to develop the manager?** Start with the [developer handover](documents/AI_INDEPENDENT_HANDOVER.md) or read [how to contribute](documents/CONTRIBUTING.md).
 
@@ -17,22 +20,49 @@ Start with [installation](INSTALL.md) and the [disclaimer](DISCLAIMER.md). Keep 
 
 ## Supported GNS3 version
 
-This build targets **GNS3 Server 3.0.6 and GNS3 GUI 3.0.6** running natively on Ubuntu Desktop 24.04 with KVM. The installer pins both versions and PyQt6 6.12.1. The manager dashboard has its own version, v9.28. Other GNS3 versions, mixed versions, external controllers and GNS3 VM deployments have not been verified.
+This build targets **GNS3 Server 3.0.6 and GNS3 GUI 3.0.6** running natively on Ubuntu Desktop 24.04 with KVM. The installer pins both versions and PyQt6 6.12.1. The manager dashboard has its own version, v9.29.3. Other GNS3 versions, mixed versions, external controllers and GNS3 VM deployments have not been verified.
 
 ## First login
 
 | Interface | How to sign in |
 |---|---|
-| [Manager dashboard](http://127.0.0.1:8765/) | Use the password you set during installation. There is no username or preset password. |
+| [Manager dashboard](http://127.0.0.1:8765/) | Sign in with username `admin` and the separate dashboard password you set during installation. There is no preset dashboard password. |
 | [Native GNS3 Web UI](http://127.0.0.1:3080/) and desktop GUI | Start the server first. Both use the native controller account. Only a new controller database with unchanged defaults starts with username `admin` and password `admin`. Change that password immediately. |
 
 Existing installations retain their configured credentials. See [first session setup](INSTALL.md#verify-and-secure-the-first-session) for password recovery.
 
 ## Everyday use
 
-Open GNS3 Management Console at http://127.0.0.1:8765/. Sign in with the dashboard password. Start the server, then launch the GUI and sign in with the native account. Use the dashboard to manage the server and GUI, view activity and diagnostics, and check resource and storage limits. The overview charts count down minutes to the latest reading at zero. Point to a reading for the exact time. Pause freezes updates. Save changes in each node before closing a lab. Stop appliances, close the GUI, confirm its exit prompt and then stop the server. Cancelling the exit leaves the GUI running.
+Open Native Lab Manager at http://127.0.0.1:8765/. Sign in as `admin` with the dashboard password. Start the server, then launch the GUI and sign in with the native account. Use the dashboard to manage the server and GUI, view activity and diagnostics, and check resource and storage limits. The seven dashboard pages are Overview, Management, Resources, Storage, Activity logs, Diagnostics and Settings. The overview charts count down minutes to the latest reading at zero. Point to a reading for the exact time. Pause freezes updates. Save changes in each node before closing a lab. Stop appliances, close the GUI, confirm its exit prompt and then stop the server. Cancelling the exit leaves the GUI running.
 
 Stop workloads before lowering memory or swap. Restart managed processes after changing CPU affinity. Before resizing storage, verify an independent backup and stop appliances, GUI and server. Check the preview and administrator prompt. A pending recovery guard means the last operation needs attention. Never force a mount, truncate the disk or delete the guard to get past an error.
+
+## Manager notifications
+
+Open **Alerts** in the header to view the eight monitored categories. The bell counts unsuppressed notifications; category status still displays the measured condition even if its notification is suppressed. These are generated by Native Lab Manager for the desktop operator managing this local host and GNS3 workload. They do not replace native GNS3 controller, GUI or appliance alarms.
+
+| Category | Warning | Critical |
+|---|---|---|
+| CPU (GNS3 and Ubuntu total) | ≥ 85% | ≥ 95% |
+| RAM (GNS3 and Ubuntu total) | ≥ 85% | ≥ 95% |
+| Swap (GNS3 and Ubuntu total) | ≥ 80% | ≥ 95% |
+| Dedicated GNS3 storage used | ≥ 85% | ≥ 95% or a reported missing mount |
+| Ubuntu root available storage | Below 10 GiB | Below 5 GiB |
+| CPU temperature (maximum supported CPU sensor) | ≥ 75 °C | ≥ 85 °C |
+| Service lifecycle | Observed transition lasts 60 seconds or more | Server or GUI service reports failed |
+| Management operations | Blocked, unsuccessful, uncertain or incomplete running-configuration verification | HTTP 5xx request failure or storage recovery required |
+
+Each resource percentage uses its own measured capacity or limit. GNS3 and whole-system figures overlap; do not add them. Disabled swap and unavailable readings are not fabricated as usage. CPU throttling during a sample and increases in cgroup memory-event counters can also generate alerts. Normal intentional service stops do not trigger service failure alerts. Operation results are held in the current dashboard session; they are distinct from persistent activity records.
+
+- **Dismiss:** stop notifications for the current occurrence until a fresh sample no longer reports it, the severity changes, or the page reloads.
+- **Snooze:** temporarily suppress an alert for 15 minutes, 30 minutes, 1 hour, 4 hours or 24 hours. Critical alerts permit only 15 minutes. A fresh clearing sample or severity change ends the snooze earlier.
+- **Don't notify again:** persistently suppress future warnings of that type in this browser only. It cannot permanently suppress critical alerts. Re-enable a type from its category or reset notification preferences in Settings.
+- The duration selector applies **only** to Snooze. Suppression never changes the actual measurements, limits or management actions.
+- Optional desktop notifications require browser permission and a live dashboard session. Closing or pausing the dashboard does not provide continuous alert delivery. Stale or unavailable samples are labeled; they are not evidence that conditions are healthy.
+
+## Diagnostics and activity logs
+
+Monitoring fetches a fresh snapshot when live, including the latest 12 lines of the native server log and a filtered excerpt of warnings and errors from the last 500 lines (limited to 4,000 characters). Historic entries can remain after an issue is resolved. Use **Last sample** and **Refresh now** to confirm collection. A stopped or idle server may have no new entries. GNS3-generated log messages are separate from manager health advisories, manager alerts and the persisted management activity log. Activity logs can be viewed and downloaded as JSON; treat them as private even when credential redaction is applied.
 
 ## Where data lives
 
@@ -49,6 +79,8 @@ Stop workloads before lowering memory or swap. Restart managed processes after c
 Keep original image downloads and personal documents on independent storage. Follow appliance licenses. Include custom file paths outside these defaults separately. Files under /gns3/backup are on the managed disk and will be lost in complete removal.
 
 ## Manual backup
+
+Automated browser-based backup, restoration and migration are optional future work. There is no Backup & Restore page in this release. Use these manual instructions to preserve projects, images, templates, configuration and supporting data; reinstall the application and dependencies rather than treating them as user data.
 
 1. Save startup configurations inside the devices and save the project. Shut down the lab, GUI and server as above. Stop the dashboard with `systemctl --user stop gns3-dashboard.service`. Confirm all three units report inactive with `systemctl --user is-active gns3-{server,gui,dashboard}.service` and no appliances remain. Abort if anything is writing files.
 2. Mount a private encrypted Linux backup drive. Use Files to confirm its path and free space. In Bash, replace the example mount path below. Use a new destination for each backup. The example copies the eight data directories listed in the script and the controller database with its sidecar files. It skips other files in `/gns3/config`, including dashboard credentials and signing keys. Review custom configuration and private files separately. Links are copied as links, so back up external targets separately. The offline controller database can contain account information. Protect the backup as strictly as the original.
@@ -112,13 +144,13 @@ Three recovery checks used temporary test resources on the same machine.
 | Missing storage | Startup guards rejected an unmounted test directory. | Booting with the managed disk unavailable |
 | Storage recovery | A temporary ext4 image passed two filesystem checks and retained its contents after allocation. | Privileged unmount, reallocation and remount of the managed disk |
 
-Installation and removal tests used simulated system operations. A clean Ubuntu install, privileged removal, disk reclamation and full database restore have not been tested end to end. Do not use the installer to upgrade or replace an existing GNS3 installation.
+The latest notification thresholds, suppression, escalation, and stale-state logic passed isolated synthetic tests. The desktop operator also reported successful simulated alert checks through the actual dashboard frontend on a separate localhost test port with no resource stress. Removing the unfinished Backup page and retaining seven-page navigation passed isolated checks; live verification of v9.29.3 remains pending. Production diagnostics snapshot and log rendering paths are unchanged. Installation and removal tests used simulated system operations. A clean Ubuntu install, privileged removal, disk reclamation and full database restore have not been tested end to end. See the [test plan](documents/TESTING.md) for the clean-host verification gate. No performance or production-readiness guarantee is made. Do not use the installer to upgrade or replace an existing GNS3 installation.
 
 ## Security and licensing
 
 Keep both services on loopback and keep the storage private. Never upload personal configurations, tokens, device images or the controller database. The project is independent of upstream vendors. See [third-party software and device image terms](THIRD_PARTY.md).
 
-Copyright © 2026 GNS3 Native Manager contributors.
+Copyright © 2026 Native Lab Manager contributors.
 
 The original manager code and documentation in this package are licensed under the [GNU General Public License version 3 only](LICENSE) (SPDX `GPL-3.0-only`). You may redistribute and modify them under those terms. Preserve applicable notices and provide the license with copies. Third-party materials remain under their respective licenses.
 

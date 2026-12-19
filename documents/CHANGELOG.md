@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.0.0-rc.5 · 20 December 2026
+
+- Renamed the independent project to Native Lab Manager; updated dashboard, login, notifications, desktop shortcut, administrator prompts, release artifacts and public documentation. Retained the internal integration identifiers and upstream product names. The rebuilt candidate uses dashboard v9.29.3; the prior v9.29.2 draft was not published as rc.5.
+- Added clear trademark attribution and corrected the dashboard login instructions to specify username `admin`.
+- Includes eight Native Lab Manager alert categories, explicit thresholds, warning-only persistent ignore, separate immediate dismissal and timed snooze controls, critical escalation and preference reset.
+- Removed the unfinished Backup & Restore page. Manual backup and restoration instructions remain; automated backup/migration is optional roadmap work.
+- Clarified Diagnostics refresh behavior and historical native GNS3 log excerpts. Existing collector, authentication, lifecycle, resource and storage operation logic is preserved.
+- Added mtools and capability-tool preflight checks, root-owned uBridge permission verification, upstream prerequisite instructions and the correct dashboard readiness version.
+- Updated usage, installation, removal, security, development and testing documentation; clarified personal/educational/lab intended use without restricting GPL rights.
+- Included a synthetic, host-independent notification fixture and seven-page navigation regression check. Clean-host installation and removal verification remain pending.
+
 ## v1.0.0-rc.4
 
 - Documented application and Linux integration paths, automatic GNS3 installation, and personal-data retention across removal modes.

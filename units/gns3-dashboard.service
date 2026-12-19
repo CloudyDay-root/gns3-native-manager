@@ -1,5 +1,5 @@
 [Unit]
-Description=GNS3 Web Management Console
+Description=Native Lab Manager Dashboard
 ConditionPathIsMountPoint=/gns3
 
 [Service]

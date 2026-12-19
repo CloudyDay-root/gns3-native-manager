@@ -1,6 +1,6 @@
 [Unit]
 ConditionPathExists=!/var/lib/gns3-manager/storage-expansion.pending
-Description=GNS3 Desktop GUI
+Description=Managed GNS3 Desktop GUI
 ConditionPathIsMountPoint=/gns3
 
 [Service]

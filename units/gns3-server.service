@@ -1,7 +1,7 @@
 [Unit]
 ConditionPathExists=!/var/lib/gns3-manager/storage-expansion.pending
 ConditionPathIsMountPoint=/gns3
-Description=GNS3 Native Server
+Description=Managed GNS3 Server
 
 [Service]
 UMask=0077

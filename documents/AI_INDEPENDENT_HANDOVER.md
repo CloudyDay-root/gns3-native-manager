@@ -1,6 +1,8 @@
 # AI-independent developer handover
 
-You can maintain GNS3 Native Manager with the public source and a text editor. No chat history, AI service, original developer machine or private configuration is required. This guide also works as context for a coding assistant if you choose to use one.
+You can maintain Native Lab Manager with the public source and a text editor. No chat history, AI service, original developer machine or private configuration is required. This guide also works as context for a coding assistant if you choose to use one.
+
+Current release candidate (not yet published): v1.0.0-rc.5 (dashboard v9.29.3). This is generic developer documentation, not an instance-specific handover or private tracker. Installation, notification behavior and manual backup are documented in the README and installation guide. Clean-host integration verification remains necessary. The project name is Native Lab Manager; use `native-lab-manager` as the repository slug and release archive prefix. Refer to GNS3 only as the upstream supported software or a technical integration identifier. See [trademark attribution](../THIRD_PARTY.md#trademark-attribution).
 
 ## Start here
 
@@ -12,7 +14,7 @@ You can maintain GNS3 Native Manager with the public source and a text editor. N
 
 ## Example first change
 
-To improve a chart label, inspect the embedded HTML and the interactiveGraph function in [the dashboard](../runtime/gns3-health-web.py). Trace the displayed text back to its sample timestamp. Keep units, tooltip times and the latest point consistent. Test narrow and wide layouts, pause and resume, theme changes and missing samples. Label-only changes should leave service operations and access checks untouched.
+To improve a chart label, inspect the embedded HTML and the interactiveGraph function in [the dashboard](../runtime/gns3-health-web.py). Trace the displayed text back to its sample timestamp. Keep units, tooltip times and the latest point consistent. For alert changes, run the isolated synthetic test in Testing; do not force real resource exhaustion. Test narrow and wide layouts, pause and resume, theme changes and missing samples. Label-only changes should leave service operations and access checks untouched.
 
 ## Handing work to the next contributor
 
