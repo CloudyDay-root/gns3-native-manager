@@ -2,7 +2,7 @@
 
 An independent, open-source management dashboard for native GNS3 installations on Ubuntu Linux. Run GNS3 directly on Ubuntu Desktop. The local dashboard starts and stops the GNS3 server and desktop GUI, shows resource use and temperatures, and manages CPU, memory, swap and a dedicated storage disk.
 
-**v1.0.0-rc.5 · Release candidate · 20 December 2026**
+**v1.0.0-rc.6 · Release candidate · 20 December 2026**
 
 Native Lab Manager is an independent community project, not affiliated with, endorsed by or sponsored by SolarWinds or GNS3. GNS3 is a registered trademark of SolarWinds; its name identifies the compatible upstream software only. Other third-party marks belong to their respective owners.
 
@@ -16,11 +16,11 @@ This build is for evaluation on a clean test system. Native Lab Manager is inten
 
 **Use at your own risk.** You are responsible for your system and backups. Read the warranty and liability limits before proceeding.
 
-Start with [installation](INSTALL.md) and the [disclaimer](DISCLAIMER.md). Keep the complete verified package outside /gns3 for removal. Read the [testing limits](#testing-and-limitations) before choosing a machine.
+Start with [installation](INSTALL.md) and the [disclaimer](DISCLAIMER.md). Installation, removal and manager maintenance operations report named stages, explicit checks, skipped work and failures. Initial dashboard password setup allows retry for invalid length or mismatched confirmation. Keep the complete verified package outside /gns3 for removal. Read the [testing limits](#testing-and-limitations) before choosing a machine.
 
 ## Supported GNS3 version
 
-This build targets **GNS3 Server 3.0.6 and GNS3 GUI 3.0.6** running natively on Ubuntu Desktop 24.04 with KVM. The installer pins both versions and PyQt6 6.12.1. The manager dashboard has its own version, v9.29.3. Other GNS3 versions, mixed versions, external controllers and GNS3 VM deployments have not been verified.
+This build targets **GNS3 Server 3.0.6 and GNS3 GUI 3.0.6** running natively on Ubuntu Desktop 24.04 with KVM. The installer pins both versions and PyQt6 6.12.1. The manager dashboard has its own version, v9.29.5. Other GNS3 versions, mixed versions, external controllers and GNS3 VM deployments have not been verified.
 
 ## First login
 
@@ -36,6 +36,22 @@ Existing installations retain their configured credentials. See [first session s
 Open Native Lab Manager at http://127.0.0.1:8765/. Sign in as `admin` with the dashboard password. Start the server, then launch the GUI and sign in with the native account. Use the dashboard to manage the server and GUI, view activity and diagnostics, and check resource and storage limits. The seven dashboard pages are Overview, Management, Resources, Storage, Activity logs, Diagnostics and Settings. The overview charts count down minutes to the latest reading at zero. Point to a reading for the exact time. Pause freezes updates. Save changes in each node before closing a lab. Stop appliances, close the GUI, confirm its exit prompt and then stop the server. Cancelling the exit leaves the GUI running.
 
 Stop workloads before lowering memory or swap. Restart managed processes after changing CPU affinity. Before resizing storage, verify an independent backup and stop appliances, GUI and server. Check the preview and administrator prompt. A pending recovery guard means the last operation needs attention. Never force a mount, truncate the disk or delete the guard to get past an error.
+
+## Terminal operation feedback
+
+Routine management is browser-based; terminal commands are for installation, removal, development, diagnostics and documented emergency recovery. Native Lab Manager v9.29.5 uses consistent status markers in its human-facing installation, removal, lifecycle, resource, storage and password recovery operations. Browser requests capture the operation result; they do not stream a live terminal. Long or upstream output may be abbreviated in the browser result.
+
+| Operation | Reported information |
+|---|---|
+| Install / removal | Preflight, selected action, actual stages, skipped actions and completion or refusal |
+| Server and GUI | Current state, safety checks, action, state/process verification and failure guidance |
+| GUI emergency recovery | Separate recovery preflight, verified process termination warning and final state |
+| CPU, memory, swap and affinity | Previous and requested settings, applied command, observed settings and any available kernel limits |
+| Resource reset | Current and proposed values, recovery snapshot, verified reset or rollback result |
+| Dedicated storage | Caller, lock, identity, current/requested capacity, filesystem and backing steps, remount and guard verification |
+| Dashboard/native password setup or recovery | Secure input, validation/retry, backup or secure save, outcome without credential values |
+
+The markers are RUNNING, PASS, INFO, WARNING, SKIP, FAIL and STOP. A successful command is not necessarily proof of matching live values: mismatches or unavailable readbacks are reported as warnings. CPU quota is reported in the systemd readback format and live kernel values separately when available. An inactive slice may have no live readback; affinity becomes effective for newly started processes. Never treat a partial success as complete verification. Terminal output must not expose passwords, tokens or authentication hashes. Machine-readable JSON and internal snapshot path output remain unchanged; third-party tools and raw system logs keep their own formats. See [terminal progress](INSTALL.md#terminal-progress-and-password-setup) and [removal progress](REMOVE.md#terminal-progress).
 
 ## Manager notifications
 
@@ -144,7 +160,7 @@ Three recovery checks used temporary test resources on the same machine.
 | Missing storage | Startup guards rejected an unmounted test directory. | Booting with the managed disk unavailable |
 | Storage recovery | A temporary ext4 image passed two filesystem checks and retained its contents after allocation. | Privileged unmount, reallocation and remount of the managed disk |
 
-The latest notification thresholds, suppression, escalation, and stale-state logic passed isolated synthetic tests. The desktop operator also reported successful simulated alert checks through the actual dashboard frontend on a separate localhost test port with no resource stress. Removing the unfinished Backup page and retaining seven-page navigation passed isolated checks; live verification of v9.29.3 remains pending. Production diagnostics snapshot and log rendering paths are unchanged. Installation and removal tests used simulated system operations. A clean Ubuntu install, privileged removal, disk reclamation and full database restore have not been tested end to end. See the [test plan](documents/TESTING.md) for the clean-host verification gate. No performance or production-readiness guarantee is made. Do not use the installer to upgrade or replace an existing GNS3 installation.
+The latest notification thresholds, suppression, escalation, and stale-state logic passed isolated synthetic tests. The desktop operator also reported successful simulated alert checks through the actual dashboard frontend on a separate localhost test port with no resource stress. Removing the unfinished Backup page and retaining seven-page navigation passed isolated checks; live verification of v9.29.5 remains pending. Production diagnostics snapshot and log rendering paths are unchanged. RC.5 reached password initialization in a clean-install trial after provisioning storage and packages, but rejected invalid password input by exiting; it required recovery and was not an uninterrupted acceptance pass. RC.6 adds interactive retry and named progress diagnostics throughout manager operations. Three host-independent fixtures exercise alert/navigation behavior, installer/removal checks, both password prompts, simulated lifecycle and storage operations, resource readbacks and affinity/reset rollback. The exact storage failure journal and recovery guard are checked in simulation. These are not real privileged or integrated GNS3 tests. A complete RC.6 clean-host installation, privileged removal, disk reclamation and full database restore remain unverified end to end. See the [test plan](documents/TESTING.md) for the clean-host verification gate. No performance or production-readiness guarantee is made. Do not use the installer to upgrade or replace an existing GNS3 installation.
 
 ## Security and licensing
 

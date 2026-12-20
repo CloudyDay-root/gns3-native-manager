@@ -15,6 +15,14 @@ AI tools helped develop the removal process and its instructions. Read the [AI d
 | Purge | `./uninstall.sh purge --dry-run` | `./uninstall.sh purge --apply` | Type PURGE. Also removes dashboard authentication, affinity, known resource overrides and server and GUI preferences. Projects, images, templates, mixed account database, signing material and other user files remain private on the mounted disk. |
 | Complete removal | `./uninstall.sh complete --dry-run` | `./uninstall.sh complete --apply` | Type DELETE ALL GNS3 DATA. Permanently removes the entire verified managed disk including personal files and internal backups. Removes the tagged mount entry and reclaims the backing allocation. |
 
+## Terminal progress
+
+All three modes use the same stage reporting as installation: RUNNING, PASS, INFO, SKIP, FAIL and STOP. The preview lists the exact selected desktop files, validates the private Python-environment inventory and describes the planned administrator steps. It does not authorize or execute them. Administrator-side disk identity, policy ownership and mount-table checks are performed only during apply after sudo; a preview explicitly marks them as skipped.
+
+Apply repeats the desktop checks, confirms the backup and mode, checks the ownership receipt and shared lock, validates the backing device and helpers, then reports dashboard shutdown, the individual selected files removed, private environment handling, systemd reload, and final absence or retention checks. Complete removal also reports tagged mount-table validation, unmount and loop detachment, verified backing-file deletion, the prior allocated size, host available space when readable, and state cleanup. Retained-storage modes explicitly skip unmounting and disk deletion. Shared host packages are always retained.
+
+No password or credential value is logged by these progress messages. Local file paths are shown to help users review removal; do not publish unredacted output. A FAIL or STOP includes the affected stage and is not a rollback guarantee. Inspect the current state before retrying. Do not use a newer release's removal commands for an older installation merely to bypass validation.
+
 ## Personal files
 
 Uninstall and purge retain project folders, images and the controller database containing user templates. Purge removes the specific preferences and authentication files listed above. Files stored inside the application scripts or private Python environment are part of the application removal scope. Move personal work from those locations before proceeding.
@@ -26,3 +34,5 @@ Custom project or image locations outside /gns3 need a separate backup. A backup
 For retained storage verify /gns3 is still mounted and inspect your project and image folders. For complete removal verify /gns3 is unmounted, the tagged entry is gone and the backing file is absent. Check the service and menu entries have been removed. Independent backups and other paths outside the verified managed disk must remain intact.
 
 If a check fails, stop. Some earlier changes can already have taken effect. Keep the disk and backup intact, check the message and inspect the mount and service state before further action. Never manually delete the lock, disk or mount entry to bypass a refusal.
+
+The removal status markers use the same meanings as [installation and other manager maintenance operations](INSTALL.md#terminal-progress-and-password-setup). A PASS applies to its named step; a failed or stopped apply can have completed earlier steps. Do not assume an automatic rollback or repeat a destructive action without inspection.

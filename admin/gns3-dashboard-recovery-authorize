@@ -1,4 +1,8 @@
 #!/bin/sh
 # Authorization gate only. No credentials, file writes or privileged operations.
-[ "$#" -eq 0 ] && [ "$(/usr/bin/id -u)" -eq 0 ] || exit 1
+[ "$#" -eq 0 ] && [ "$(/usr/bin/id -u)" -eq 0 ] || {
+    printf '[FAIL] Administrator authorization gate rejected request\n' >&2
+    exit 1
+}
+printf '[PASS] Administrator authorization gate passed; no credentials changed\n' 
 exit 0

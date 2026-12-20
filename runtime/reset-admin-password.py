@@ -14,8 +14,30 @@ def recovery_audit(result):
             check=True
         )
     except (OSError, subprocess.SubprocessError):
-        print("WARNING: Recovery activity logging failed.",
+        print("[WARNING] Recovery activity logging failed.",
               file=sys.stderr)
+
+def prompt_native_password():
+    import getpass
+    import warnings
+    print("[RUNNING] Validate native administrator password",flush=True)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        while True:
+            password = getpass.getpass("New GNS3 admin password: ")
+            confirm = getpass.getpass("Confirm new password: ")
+            if password != confirm:
+                print("[WARNING] Passwords do not match. Try again or press Ctrl+C.",flush=True)
+                continue
+            if len(password) < 12:
+                print("[WARNING] Use at least 12 characters. Try again or press Ctrl+C.",flush=True)
+                continue
+            if len(password.encode("utf-8")) > 72:
+                print("[WARNING] Password exceeds bcrypt's 72-byte limit. Try again or press Ctrl+C.",flush=True)
+                continue
+            break
+    print("[PASS] Password input validated",flush=True)
+    return password
 
 def main():
 
@@ -36,12 +58,14 @@ def main():
     BACKUP = Path("/gns3/backup/password-recovery")
 
     def fail(message):
-        sys.exit("ERROR: " + message)
+        print("[STOP] Inspect recovery state before retrying.",file=sys.stderr,flush=True)
+        sys.exit("[FAIL] " + message)
 
     def check_integrity(db):
         if db.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
             fail("Database integrity check failed.")
 
+    print("[RUNNING] Check storage and acquire operation lock",flush=True)
     if not os.path.ismount("/gns3"):
         fail("GNS3 storage is not mounted.")
 
@@ -64,7 +88,8 @@ def main():
         )
 
     except BlockingIOError:
-        print("Another management operation is running.")
+        print("[FAIL] Another management operation is running.")
+        print("[STOP] Retry after the active operation finishes.")
         sys.exit(75)
 
     except OSError:
@@ -80,6 +105,7 @@ def main():
     if sys.argv[1:] not in ([], ["--verify"]):
         fail("Usage: gns3-reset-admin-password [--verify]")
 
+    print("[RUNNING] Verify controller database and administrator account",flush=True)
     with sqlite3.connect(DB.as_uri() + "?mode=ro", uri=True) as db:
         check_integrity(db)
 
@@ -102,7 +128,7 @@ def main():
     print("[PASS] Bcrypt available")
 
     if verify:
-        print("Verification complete. No changes made.")
+        print("[SKIP] Password change (verification only)")
         sys.exit(0)
 
     def check_stopped():
@@ -125,30 +151,26 @@ def main():
             if result.returncode != 1:
                 fail("Process check failed or GNS3 is still running.")
 
+    print("[RUNNING] Verify stopped GNS3 services and processes",flush=True)
     check_stopped()
-
-    password = getpass.getpass("New GNS3 admin password: ")
-    confirm = getpass.getpass("Confirm new password: ")
-
-    if password != confirm:
-        fail("Passwords do not match.")
-
-    if len(password) < 12:
-        fail("Use at least 12 characters.")
-
-    if len(password.encode("utf-8")) > 72:
-        fail("Password exceeds bcrypt's 72-byte limit.")
+    print("[PASS] Services and processes stopped",flush=True)
+    try:
+        password = prompt_native_password()
+    except (EOFError,KeyboardInterrupt,getpass.GetPassWarning):
+        fail("Password input cancelled or secure terminal unavailable.")
 
     hashed = bcrypt.hashpw(
         password.encode("utf-8"),
         bcrypt.gensalt()
     ).decode("utf-8")
 
+    print("[WARNING] This changes the native GNS3 administrator password, not the manager login.",flush=True)
     if input("Type RESET to continue: ") != "RESET":
         fail("Recovery cancelled.")
 
     check_stopped()
 
+    print("[RUNNING] Prepare private database backup",flush=True)
     BACKUP.mkdir(mode=0o700, parents=True, exist_ok=True)
     BACKUP.chmod(0o700)
 
@@ -173,6 +195,7 @@ def main():
 
         check_stopped()
 
+        print("[RUNNING] Update native administrator credential in transaction",flush=True)
         db.execute("BEGIN IMMEDIATE")
 
         result = db.execute(
@@ -192,6 +215,7 @@ def main():
             (user_id,)
         ).fetchone()[0]
 
+        print("[RUNNING] Verify updated credential and database integrity",flush=True)
         if not bcrypt.checkpw(password.encode(), saved.encode()):
             raise RuntimeError("Password verification failed.")
 
@@ -199,7 +223,9 @@ def main():
         db.commit()
 
     except BaseException:
+        print("[RUNNING] Roll back interrupted transaction",flush=True)
         db.rollback()
+        print("[PASS] Database rollback returned",flush=True)
         raise
 
     finally:
@@ -207,8 +233,8 @@ def main():
 
     print("[PASS] Administrator password reset")
     print("[PASS] Database integrity verified")
-    print("Start GNS3 through the management dashboard.")
-    print("Log in using your new administrator password.")
+    print("[INFO] Start GNS3 through the management dashboard.")
+    print("[INFO] Log in using your new administrator password.")
 
 
 if __name__ == "__main__":
@@ -224,6 +250,13 @@ if __name__ == "__main__":
         elif error.code == 0:
             result = "success"
         raise
+    except Exception:
+        print("[FAIL] Native password recovery failed; inspect database and backup state.",file=sys.stderr)
+        print("[STOP] Do not retry until recovery state is understood.",file=sys.stderr)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        print("[STOP] Recovery interrupted; verify credential and backup state.",file=sys.stderr)
+        sys.exit(1)
     finally:
         if audit:
             recovery_audit(result)

@@ -45,20 +45,40 @@ node tests/notification-fixture.js
 
 The fixture executes isolated dashboard alert logic using fictional CPU, RAM, swap, disk, temperature and service/operation samples. It checks thresholds, throttling and memory events, stale/unavailable data, warning mute, dismiss, timed snooze, critical escalation, desktop notification deduplication and the seven-page navigation fallback. It performs no resource stress, service operation, filesystem resize, password change or native GNS3 request. A fixture pass is not a live integration or security audit.
 
+## Installer and removal fixtures
+
+Run from the repository root:
+
+```bash
+python3 -IB tests/installation-fixture.py
+```
+
+The isolated tests exercise the actual password prompt function (mocked input), length boundaries, mismatch retry, no-echo fallback refusal, shell stage and failure handling, invalid arguments and checksum refusal. They call the desktop removal phase only on disposable synthetic files with mocked identity and service checks; they verify previews are read-only, selected settings retention and unknown-file refusal for all modes, and exact tagged mount-entry checks. No administrator removal, real service call, disk operation or package installation is performed. Test fixture passes do not certify production readiness.
+
+## Management progress fixture
+
+Run from the source root:
+
+```bash
+python3 -IB tests/management-progress-fixture.py
+```
+
+This fixture uses temporary files and fictional state to test the actual reporting paths. It covers server start/restart and blocked stop, simulated graceful GUI close/cancellation and separate emergency recovery; RAM, CPU quota, swap and weight arguments and readbacks; invalid resource and CPU-affinity refusal; affinity save; resource reset preview, verification and rollback; storage expansion, shrinking, allocation recovery and retained guard on failed allocation; native password retry, byte limit and secure-input refusal. System commands, mount identity/capacity, process signals and service states are simulated, not applied to a host. It does not test native database writes, real privileged disk operations, real GUI hangs or live kernel enforcement. The exact recovery-journal text remains compatible.
+
 ## Integration test plan
 
 Use an isolated system with disposable data and a rollback snapshot. Record versions, expected behavior, observations and any skipped checks. Stop if a command points to a production disk or account.
 
 | Test | Expected result |
 |---|---|
-| Installer | Preflight refuses an existing installation, missing mtools commands or unexpected uBridge ownership/capabilities. Changing a listed file invalidates the checksum. A clean install starts only the dashboard automatically and confirms v9.29.3. |
-| Authentication | The manager uses username `admin` and the password chosen during installation. Anonymous requests cannot change settings. Cancelled authorization leaves credentials unchanged. A successful native login remains separate from the dashboard session. |
+| Installer | Preflight refuses an existing installation, missing mtools commands or unexpected uBridge ownership/capabilities. Changing a listed file invalidates the checksum. A clean install starts only the dashboard automatically and confirms v9.29.5. Enter an invalid short password and a mismatched confirmation before choosing a valid password; the prompt must retry without restarting storage creation. Verify every named terminal stage, dry-run skips and failure guidance. |
+| Authentication | The manager uses username `admin` and the password chosen during installation. Anonymous requests cannot change settings. Cancelled authorization leaves credentials unchanged. A successful native login remains separate from the dashboard session. Exercise invalid and mismatched native recovery input on a disposable initialized database and verify resulting database/backup state. |
 | Branding | Login, authenticated dashboard, notification label, desktop shortcut and authorization dialogs identify Native Lab Manager. GNS3 remains only the upstream product or technical integration name. |
 | Monitoring | Charts remain readable, timestamps match samples, and pause and resume preserve the expected time range. Diagnostics gets fresh excerpts after a successful sample; historic messages can remain and a stopped server need not append logs. Seven navigation links remain functional. |
 | Alerts | Compare normal live readings with the category labels. Verify preferences with synthetic data; warning suppression must not hide critical escalation. Do not stress real hardware or intentionally corrupt storage. |
-| Resources | After reboot, compare saved limits with the active slice. Check CPU affinity using visible positive process IDs and verified service membership. PID zero can refer to the checker itself. |
-| Lifecycle | A normal GUI close records success while the server stays active. Cancelling an exit must not trigger forced recovery. |
+| Resources | After reboot, compare saved limits with the active slice. Check prior/requested/observed settings and distinguish unavailable readback from valid values. Check CPU affinity using visible positive process IDs and verified service membership. PID zero can refer to the checker itself. |
+| Lifecycle | A normal GUI close records success while the server stays active. Cancelling an exit must not trigger forced recovery. Check named lifecycle steps and explicit failure status. |
 | Recovery | Use fixtures to verify wrong process, missing mount, busy lock, wrong disk and insufficient capacity refusals. Confirm failed verification retains the guard. |
-| Data | Back up a synthetic lab including hidden files. Restore a separate copy and verify hashes and device state. Test each removal mode from a fresh snapshot against the [retention table](../REMOVE.md). |
+| Data | Back up a synthetic lab including hidden files. Restore a separate copy and verify hashes and device state. Test each removal mode from a fresh snapshot against the [retention table](../REMOVE.md); verify terminal previews distinguish proposed actions from completed checks and privileged checks appear only during apply. |
 
 This is a plan for contributors. See [published testing limits](../README.md#testing-and-limitations) for the evidence available with this candidate.

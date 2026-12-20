@@ -8,6 +8,7 @@ from pathlib import Path
 CONFIG = Path("/gns3/config/cpu-affinity.conf")
 
 def check():
+    print("[RUNNING] Check reset prerequisites",flush=True)
     if not os.path.ismount("/gns3"):
         raise RuntimeError("GNS3 storage is not mounted.")
 
@@ -44,6 +45,7 @@ def check():
 
 
 def require_stopped():
+    print("[RUNNING] Verify storage, stopped services and empty GNS3 slice",flush=True)
     if not os.path.ismount("/gns3") or os.path.lexists("/var/lib/gns3-manager/storage-expansion.pending"):
         raise RuntimeError("Storage is not ready.")
     # Reuse the lifecycle executor's read-only MainPID and recursive cgroup checks.
@@ -52,6 +54,7 @@ def require_stopped():
     if any(unit["ActiveState"] != "inactive" or unit.get("MainPID") != "0"
            for unit in services.values()):
         raise RuntimeError("Save projects and stop appliances, GUI and server first.")
+    print("[PASS] Stopped services and empty slice verified",flush=True)
     return lifecycle
 
 
@@ -65,4 +68,5 @@ if __name__ == "__main__":
             raise RuntimeError("Unexpected arguments.")
     except Exception as error:
         print(f"[FAIL] {error}", file=sys.stderr)
+        print("[STOP] Resolve the failed safety check before retrying.",file=sys.stderr)
         sys.exit(1)

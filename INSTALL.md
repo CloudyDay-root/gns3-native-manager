@@ -1,6 +1,6 @@
 # Basic installation on Ubuntu Desktop 24.04
 
-This v1.0.0-rc.5 release candidate (dashboard v9.29.3) targets one desktop account on a clean machine. Native Lab Manager is an independent dashboard compatible with GNS3 and is intended for personal use, education, research, experimentation and network laboratories. It has not undergone enterprise-grade stabilization, long-term or scalability testing, a comprehensive security audit, or production-readiness certification. Commercial, enterprise-production and mission-critical deployments are not recommended; their suitability has not been established. This is an intended-use and readiness statement, not a restriction on the rights granted by GPL-3.0-only. Read the [testing limits](README.md#testing-and-limitations) first. Review the [disclaimer](DISCLAIMER.md), [third-party dependencies](THIRD_PARTY.md) and installer before use. Use a disposable machine with hardware virtualization for the first trial. Keep a verified external backup. Do not run this inside an existing GNS3 installation.
+This v1.0.0-rc.6 release candidate (dashboard v9.29.5) targets one desktop account on a clean machine. Native Lab Manager is an independent dashboard compatible with GNS3 and is intended for personal use, education, research, experimentation and network laboratories. It has not undergone enterprise-grade stabilization, long-term or scalability testing, a comprehensive security audit, or production-readiness certification. Commercial, enterprise-production and mission-critical deployments are not recommended; their suitability has not been established. This is an intended-use and readiness statement, not a restriction on the rights granted by GPL-3.0-only. Read the [testing limits](README.md#testing-and-limitations) first. Review the [disclaimer](DISCLAIMER.md), [third-party dependencies](THIRD_PARTY.md) and installer before use. Use a disposable machine with hardware virtualization for the first trial. Keep a verified external backup. Do not run this inside an existing GNS3 installation.
 
 AI tools helped develop the installer and its instructions. Review the [AI disclosure](DISCLAIMER.md#ai-assisted-development) and verify the proposed storage paths before authorizing installation.
 
@@ -75,7 +75,38 @@ Stop on any checksum or preflight failure. After both checks pass, review the pr
 
     ./install.sh --install
 
-The installer asks for INSTALL and uses sudo only for the reviewed storage and policy script. It creates /var/lib/gns3-storage/gns3-disk.img, the /gns3 mount, a tagged /etc/fstab entry, /var/lib/gns3-manager with its shared lock, two helpers in /usr/local/libexec and two Polkit policies. No existing GNS3 installation is supported. The script installs GNS3 server and GUI 3.0.6 and PyQt6 6.12.1 into /gns3/venv, installs the manager, creates a desktop menu entry and starts the dashboard at login. Supply a unique dashboard password of 12–256 characters twice. CPU affinity includes all available CPUs. Initial limits are four CPUs, weight 50, 9 GiB memory high, 10 GiB maximum and 2 GiB swap ceiling.
+The installer asks for INSTALL and uses sudo only for the reviewed storage and policy script. It creates /var/lib/gns3-storage/gns3-disk.img, the /gns3 mount, a tagged /etc/fstab entry, /var/lib/gns3-manager with its shared lock, two helpers in /usr/local/libexec and two Polkit policies. No existing GNS3 installation is supported. The script installs GNS3 server and GUI 3.0.6 and PyQt6 6.12.1 into /gns3/venv, installs the manager, creates a desktop menu entry and starts the dashboard at login. Supply a unique dashboard password of 12–256 characters twice. Invalid length or mismatched confirmation prompts again without reallocating storage or reinstalling packages. Press Ctrl+C to cancel. Do not use a non-interactive or echoing credential input. CPU affinity includes all available CPUs. Initial limits are four CPUs, weight 50, 9 GiB memory high, 10 GiB maximum and 2 GiB swap ceiling.
+
+## Terminal progress and password setup
+
+Both the preview and installation identify the current stage. A dry run prints prerequisite results and skips system changes; an apply reports storage allocation, formatting of the new private file, receipt, mount-table update, mounting, access, policy and helper installation, directory creation, individual runtime scripts, Python environment and package installation, credential setup, systemd units, desktop shortcut and HTTP verification. Native command output, including package-download progress, remains visible. The installer does not claim a fixed percentage or estimated remaining time.
+
+| Marker | Meaning |
+|---|---|
+| RUNNING | The named stage is in progress. |
+| PASS | The named command or stage completed its checks. |
+| INFO | Context or a proposed action, not proof of success. |
+| WARNING | Attention required, such as invalid password input; retry where prompted. |
+| SKIP | A stage was intentionally not performed (for example, dry run). |
+| FAIL / STOP | The named stage did not complete. Do not blindly rerun. |
+
+Example (illustrative excerpt; actual stages and package messages are longer):
+
+```text
+[RUNNING] Configure manager dashboard password
+[PASS] Shared operation lock acquired
+New dashboard password (12-256 characters):
+[WARNING] Password must contain 12-256 characters. Try again or press Ctrl+C to cancel.
+New dashboard password (12-256 characters):
+Confirm password:
+[PASS] Dashboard password saved. [INFO] Restart dashboard to invalidate existing sessions.
+[PASS] Configure manager dashboard password
+[RUNNING] Install user systemd units
+```
+
+The same markers are used for manager-controlled lifecycle, resources, storage and recovery operations (see [operation feedback](README.md#terminal-operation-feedback)). They describe actual actions and observations, not a percentage of progress. Native package installers, system tools and GNS3 logs retain their own output formats. Machine-facing JSON, internal snapshot path output and recovery journal records must not be decorated.
+
+Passwords are entered without echo and are never included in the manager's progress messages. Do not enable shell command tracing, paste credentials into a command, or publish unredacted terminal output. If a secure prompt is unavailable, password setup stops instead of falling back to echoed input. A cancelled prompt leaves installation incomplete; the storage is retained.
 
 ## Installed files and locations
 
@@ -114,8 +145,19 @@ System prerequisites such as QEMU, VPCS, uBridge and mtools use their distributi
 
 ## Native administrator password recovery
 
-If you cannot sign in after the controller database has been initialized, save your work, stop all appliances, close the GUI and stop the server. As the installing desktop user, run `/gns3/scripts/reset-admin-password.py` and enter the new password at the prompts. Restart the server and sign in again. This helper targets the native `admin` account. Keep the controller database intact and never share either password.
+If you cannot sign in after the controller database has been initialized, save your work, stop all appliances, close the GUI and stop the server. As the installing desktop user, run `/gns3/scripts/reset-admin-password.py` and enter the new password at the prompts. Restart the server and sign in again. This helper targets the native `admin` account. It reports lock and stopped-service checks, administrator/database verification, secure password input, backup, transactional update, integrity verification and any rollback. The native password must have at least 12 characters and at most 72 UTF-8 bytes (bcrypt limit), unlike the manager password. Mismatches and invalid lengths retry; Ctrl+C or unavailable secure input stops. The existing RESET confirmation is still required before writing. Keep the controller database intact and never share either password.
 
 ## If installation stops
 
-A conflict during preflight is a reason to inspect the existing machine. Do not delete directories to bypass it. After administrator setup starts, a failure can leave a partial installation. Preserve the backing file, check the mount, the tagged fstab entry, /var/lib/gns3-manager/installation.uuid and the original fstab backup in that directory. Do not overwrite fstab with a stale backup. On a disposable test host revert the clean snapshot before retrying. Never reformat or truncate an existing disk. This build has no automatic upgrade or rollback. For backup and restoration, use the [manual procedure](README.md#manual-backup) with independent storage. Never copy an old authentication or signing key into a fresh installation merely to bypass login setup.
+A conflict during preflight is a reason to inspect the existing machine. Do not delete directories to bypass it. The terminal identifies the stage that failed and the last completed stages. Preserve that output privately. During password setup, invalid length and mismatched confirmation can be retried at the same prompt; a cancelled or failed secure input operation stops the installer. For any incomplete installation, do not start the installer again over its provisioned paths and do not assume a PASS for password setup means the service phase completed. There is no automatic resume. Inspect the receipt, mount, service status and exact installed source before arranging a reviewed recovery or reverting a test snapshot. For an already complete installation, the documented dashboard password reset command remains available; it does not finish a partial installer. After administrator setup starts, a failure can leave a partial installation. Preserve the backing file, check the mount, the tagged fstab entry, /var/lib/gns3-manager/installation.uuid and the original fstab backup in that directory. Do not overwrite fstab with a stale backup. On a disposable test host revert the clean snapshot before retrying. Never reformat or truncate an existing disk. This build has no automatic upgrade or rollback. For backup and restoration, use the [manual procedure](README.md#manual-backup) with independent storage. Never copy an old authentication or signing key into a fresh installation merely to bypass login setup.
+
+For initial read-only inspection after an interrupted apply, use:
+
+```bash
+findmnt -M /gns3
+df -h / /gns3
+sudo stat /var/lib/gns3-manager/installation.uuid
+systemctl --user show gns3-dashboard.service -p ActiveState -p MainPID
+```
+
+Do not share the receipt or raw local outputs publicly.

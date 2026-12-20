@@ -4,44 +4,70 @@ MARK='/var/lib/gns3-manager/storage-expansion.pending'
 D='/var/lib/gns3-storage/gns3-disk.img'; M='/gns3'; G=1024**3
 os.environ['PATH']='/usr/sbin:/usr/bin:/sbin:/bin'; os.environ['LC_ALL']='C'
 os.chdir('/')
+def report(level,message):
+    # Human progress, not the persistent recovery journal or command output.
+    print(f'[{level}] {message}',flush=True)
 def run(*args, allowed=(0,)):
+    # Keep stdout returned to callers exactly as before; never print argv.
+    operation={
+        'runuser':'Inspect managed service state','findmnt':'Inspect mount',
+        'losetup':'Inspect loop attachment','blkid':'Read backing UUID',
+        'umount':'Unmount managed storage','udevadm':'Wait for device events',
+        'e2fsck':'Check ext4 filesystem','dumpe2fs':'Read ext4 geometry',
+        'fallocate':'Allocate backing file blocks','mount':'Remount managed storage',
+        'resize2fs':'Run ext4 resize/size check'
+    }.get(pathlib.Path(args[0]).name,'Run storage operation')
+    report('RUNNING',operation)
     r=subprocess.run(args,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     if r.returncode not in allowed: raise RuntimeError(args[0]+': '+r.stdout[-1000:])
+    report("PASS",operation+" returned an accepted exit status")
     return r.stdout.strip()
 def check(ok,msg):
     if not ok: raise RuntimeError(msg)
 def mounted(): return os.path.ismount(M)
 def main():
+    report("RUNNING","Validate administrator request and caller")
     recover=len(sys.argv)==2 and sys.argv[1]=='--recover-allocation'
     check(os.geteuid()==0 and len(sys.argv)==2 and (recover or re.fullmatch('[1-9][0-9]{0,2}',sys.argv[1])),'Invalid request')
     if recover: check('PKEXEC_UID' in os.environ or 'SUDO_UID' in os.environ,'Recovery requires administrator authorization')
     uid=int(os.environ.get('PKEXEC_UID',os.environ.get('SUDO_UID','-1') if recover else '-1')); check(uid>0 and os.stat(M).st_uid==uid,'Unexpected caller')
+    report('PASS','Administrator caller verified')
+    report('RUNNING','Acquire shared operation lock')
     user=pwd.getpwuid(uid).pw_name
     fd=os.open('/var/lib/gns3-manager/operation.lock',os.O_RDWR|os.O_NOFOLLOW)
     st=os.fstat(fd); check(stat.S_ISREG(st.st_mode) and st.st_uid==0,'Invalid lock')
     try: fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
-    except BlockingIOError: print('Another management operation is running'); return 75
+    except BlockingIOError: report('FAIL','Another management operation is running'); report('STOP','No storage changes made by this request'); return 75
+    report('PASS','Shared operation lock acquired')
     def stopped():
+        report("RUNNING","Verify stopped server, GUI and empty process slice")
         for unit in ('gns3-server.service','gns3-gui.service'):
             out=run('/usr/sbin/runuser','-u',user,'--','/usr/bin/env',f'XDG_RUNTIME_DIR=/run/user/{uid}',f'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{uid}/bus','/usr/bin/systemctl','--user','show',unit,'-p','ActiveState','--value')
             check(out=='inactive',unit+' must be stopped')
         cg=pathlib.Path(f'/sys/fs/cgroup/user.slice/user-{uid}.slice/user@{uid}.service/gns3.slice')
         check(not any(p.read_text().strip() for p in cg.rglob('cgroup.procs')),'GNS3 processes remain')
+        report('PASS','Stopped services and process slice verified')
     check(os.path.lexists(MARK)==recover,'Pending recovery state does not match request')
     stopped(); check(mounted(),'Storage not mounted')
+    report('RUNNING','Verify backing ownership, loop, ext4 and filesystem UUID')
     st=os.lstat(D); check(stat.S_ISREG(st.st_mode) and st.st_uid==0 and st.st_nlink==1 and st.st_mode&0o777==0o600,'Invalid backing disk')
     src=run('findmnt','-n','-o','SOURCE','--mountpoint',M)
     check(src in run('losetup','-j',D,'-n','-O','NAME').splitlines(),'Wrong backing disk')
     check(run('findmnt','-n','-o','FSTYPE','--mountpoint',M)=='ext4','Wrong filesystem')
     uuid=run('findmnt','-n','-o','UUID','--mountpoint',M)
     check(uuid=='@DISK_UUID@' and uuid==run('blkid','-p','-s','UUID','-o','value',D),'UUID mismatch')
+    report('PASS','Backing identity and mount verified')
+    report('INFO',f'Current backing allocation: {st.st_size/G:.2f} GiB')
     if recover:
+        report('RUNNING','Verify supported recovery marker, journal and host reserve')
         marker=os.lstat(MARK)
         check(stat.S_ISREG(marker.st_mode) and marker.st_uid==0 and marker.st_nlink==1 and marker.st_mode&0o777==0o600,'Invalid marker')
         check(pathlib.Path(MARK).read_text().split()==[str(uid),str(st.st_size)],'Pending target differs from backing size')
         journal=pathlib.Path('/var/lib/gns3-manager/storage-expansion.log')
         check(journal.read_text().splitlines()[-2:]==['FAILURE: Allocation verification failed','If expansion began, guard retained; inspect before restarting GNS3. Do not manually truncate backing disk.'],'Not the supported allocation-only failure')
         free=os.statvfs(D); check(free.f_bavail*free.f_frsize>=max(0,st.st_size-st.st_blocks*512)+10*G,'Insufficient reserve')
+        report('PASS','Allocation-only recovery prerequisites verified')
+        report('WARNING','Storage will be unmounted; verified external backup and stopped workloads required')
         if 'PKEXEC_UID' not in os.environ: check(input('Verified external backup and stopped appliances? Type RECOVER to continue: ')=='RECOVER','Cancelled')
         stopped(); run('umount',M)
         run('udevadm','settle'); check(not run('losetup','-j',D),'Loop still attached')
@@ -59,26 +85,41 @@ def main():
         fs=os.statvfs(M); check(st.st_size*.90<=fs.f_blocks*fs.f_frsize<=st.st_size,'Capacity verification failed')
         with journal.open('a') as f:
             f.write('Allocation-only recovery verified; capacity unchanged.\n'); f.flush(); os.fsync(f.fileno())
+        report('PASS','Recovered backing allocation, capacity and mount verified')
+        report('RUNNING','Clear verified recovery guard')
         os.unlink(MARK)
-        print('[PASS] Allocation recovery verified; guard cleared.'); return 0
+        report('PASS','Allocation recovery verified; guard cleared and capacity unchanged'); return 0
     target=int(sys.argv[1])*G; check(target!=st.st_size and target>=5*G,'Choose a different capacity of at least 5 GiB')
     shrinking=target<st.st_size
+    report('INFO',f'Requested backing allocation: {target/G:.2f} GiB ({"reduction" if shrinking else "expansion"})')
+    report('RUNNING','Verify safe capacity and reserve')
     fs=os.statvfs(M); check(not shrinking or target >= st.st_size-fs.f_bavail*fs.f_frsize+2*G,'Insufficient filesystem headroom')
     free=os.statvfs(D); check(shrinking or free.f_bavail*free.f_frsize>=target-st.st_size+max(0,st.st_size-st.st_blocks*512)+10*G,'Insufficient safe capacity')
+    report('PASS','Capacity preflight passed')
+    report('WARNING','Storage will be unmounted; do not interrupt or start workloads during resize')
     # Root journal survives unmount. Never truncate the image on failure.
     journal='/var/lib/gns3-manager/storage-expansion.log'
     def stage(msg):
         with open(journal,'a') as f:
             f.write(msg+'\n'); f.flush(); os.fsync(f.fileno())
-        print(msg,flush=True)
+        # Preserve exact on-disk recovery journal entries.
+        level=('FAIL' if msg.startswith(('FAILURE:','Recovery failed:')) else
+               'STOP' if msg.startswith('If expansion began') else
+               'INFO' if msg.startswith('Resize requested:') else
+               'WARNING' if msg.startswith(('Safe remount','Original mount')) else 'PASS')
+        report(level,msg)
     old_capacity=os.statvfs(M).f_blocks*os.statvfs(M).f_frsize
     stage(f'Resize requested: {st.st_size//G} -> {target//G} GiB')
     # Persistent guard is checked by both managed service units.
+    report('RUNNING','Create persistent startup guard')
     marker=os.open(MARK,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
     with os.fdopen(marker,'w') as f:
         f.write(f'{uid} {target}\n'); f.flush(); os.fsync(f.fileno())
+    report('PASS','Persistent startup guard recorded')
     def clear():
+        report('RUNNING','Clear verified startup guard')
         os.unlink(MARK)
+        report('PASS','Startup guard cleared')
     def verify_mount():
         check(mounted() and run('findmnt','-n','-o','UUID','--mountpoint',M)==uuid,'Remount verification failed')
         check(run('findmnt','-n','-o','SOURCE','--mountpoint',M) in run('losetup','-j',D,'-n','-O','NAME').splitlines(),'Wrong remounted device')
@@ -88,6 +129,7 @@ def main():
         run('udevadm','settle'); check(not run('losetup','-j',D),'Loop still attached')
         run('e2fsck','-f','-p',D,allowed=(0,1)); stage('Filesystem check passed')
         if shrinking:
+            report('RUNNING','Verify conservative offline shrink minimum')
             def geometry():
                 info=run('dumpe2fs','-h',D)
                 return tuple(int(re.search(r'^'+key+r':\s*(\d+)$',info,re.M).group(1)) for key in ('Block count','Block size'))
@@ -97,6 +139,7 @@ def main():
             run('resize2fs',D,str(target//block)); stage('Filesystem reduced')
             run('e2fsck','-f','-p',D,allowed=(0,1))
             count,block=geometry(); check(count*block==target,'Reduced geometry mismatch; backing retained')
+            report('RUNNING','Reduce backing file only after verified filesystem shrink')
             with open(D,'r+b') as f:
                 f.truncate(target); f.flush(); os.fsync(f.fileno())
             stage('Backing reduced')
@@ -108,10 +151,13 @@ def main():
         run('fallocate','-l',str(target),D)
         with open(D,'rb') as f: os.fsync(f.fileno())
         run('mount',M); verify_mount()
+        report('PASS','Remount identity verified')
+        report('RUNNING','Verify final backing allocation and filesystem capacity')
         check(os.stat(D).st_size==target and os.stat(D).st_blocks*512>=target,'Allocation verification failed')
         fs=os.statvfs(M); capacity=fs.f_blocks*fs.f_frsize
         check((capacity<old_capacity if shrinking else capacity>old_capacity) and capacity>=target*0.90 and capacity<=target,'Filesystem capacity verification failed')
-        stage(f'Resize completed; usable capacity {capacity/G:.2f} GiB.'); clear(); return 0
+        stage(f'Resize completed; usable capacity {capacity/G:.2f} GiB.'); clear()
+        report('PASS','Storage resize verified; managed services remain stopped'); return 0
     except Exception as e:
         stage('FAILURE: '+str(e))
         if not unmounted and mounted():
@@ -128,4 +174,7 @@ def main():
 if __name__=='__main__':
     os.umask(0o077)
     try: sys.exit(main())
-    except Exception as e: print(str(e),file=sys.stderr); sys.exit(1)
+    except (Exception,KeyboardInterrupt) as e:
+        print('[FAIL] '+(str(e) or 'Storage operation interrupted'),file=sys.stderr,flush=True)
+        print('[STOP] Inspect mount, backing allocation and recovery guard before retrying. Do not truncate the disk.',file=sys.stderr,flush=True)
+        sys.exit(1)

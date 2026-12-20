@@ -7,7 +7,7 @@ snapshot=0
 args=()
 while (( $# )); do
     case "$1" in
-        --interval) if [[ $# -lt 2 ]] || ! valid_interval "$2"; then echo 'Interval must be 1-3600 seconds.' >&2; exit 2; fi; interval=$2; shift;;
+        --interval) if [[ $# -lt 2 ]] || ! valid_interval "$2"; then echo '[FAIL] Interval must be 1-3600 seconds.' >&2; exit 2; fi; interval=$2; shift;;
         --live) live=1;;
         --snapshot) snapshot=1;;
         *) args+=("$1");;
@@ -35,12 +35,12 @@ if (( ! snapshot )) && [[ -t 0 && -t 1 ]]; then
             d|D) if [[ -n "$view" ]]; then view=; else view=compact; fi;;
             l|L) live=$((1-live));;
             s|S) printf '\n'; read -r -p "Refresh interval (1-3600 seconds): " new || exit 0
-                if valid_interval "$new"; then interval=$new; else printf 'Invalid interval; keeping %ss.\n' "$interval"; sleep 2; fi;;
+                if valid_interval "$new"; then interval=$new; else printf '[WARNING] Invalid interval; keeping %ss.\n' "$interval"; sleep 2; fi;;
             q|Q) printf '\n'; exit 0;;
         esac
     done
 fi
-if (( live && ! snapshot )); then echo 'Live mode requires an interactive terminal.' >&2; exit 2; fi
+if (( live && ! snapshot )); then echo '[FAIL] Live mode requires an interactive terminal.' >&2; exit 2; fi
 set -- "${args[@]}"
 # Read-only monitor for native GNS3 systemd slice.
 exec python3 - "$@" <<'PY'

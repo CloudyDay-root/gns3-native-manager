@@ -1,6 +1,6 @@
 # Development setup
 
-Use a clean Git clone outside the managed installation. For source checks use Git, Bash, GNU coreutils and Python 3.12. A modern Node.js runtime checks the embedded JavaScript and runs the bundled synthetic alert tests; it is required for those developer checks, not for installed manager operation. Full integration testing needs the [installation prerequisites](../INSTALL.md#requirements).
+Use a clean Git clone outside the managed installation. For source checks use Git, Bash, GNU coreutils and Python 3.12. Python also runs the installer/removal and management-progress fixtures. A modern Node.js runtime checks the embedded JavaScript and runs the bundled synthetic alert tests; it is required for those developer checks, not for installed manager operation. Full integration testing needs the [installation prerequisites](../INSTALL.md#requirements).
 
 ## Inspect a clean checkout
 
@@ -19,7 +19,7 @@ Choose a new branch name for each task. A downloaded source archive can be check
 
 Edit the source in your checkout. The installed scripts use absolute paths and can affect real services even when invoked from a clone. Run only the [read-only checks](TESTING.md#source-checks) on a working lab machine. Use a separate test installation with disposable data for changes that need live services.
 
-When adding a runtime file, add its basename to [runtime.list](../runtime.list). Check install and removal together. Update any version checks in the installer when the dashboard version changes. Keep the release tag, dashboard version and documentation aligned. For rc.5 these are v1.0.0-rc.5 and v9.29.3. Build archives using the `native-lab-manager` prefix and retain the matching checksum manifest; do not rename runtime integration identifiers as part of a cosmetic change. The runtime does not need a JavaScript build tool. Document new dependencies and their licenses.
+Preserve named terminal stages and truthful PASS/FAIL/STOP results for maintenance operations. Distinguish successful commands from verified readbacks, and unavailable observations from actual values. Never use shell tracing around credential input or print credentials. Keep machine-facing JSON, snapshot paths, journal text and operation return codes compatible. Run all three isolated fixtures in [Testing](TESTING.md) before release. When adding a runtime file, add its basename to [runtime.list](../runtime.list). Check install and removal together. Update any version checks in the installer when the dashboard version changes. Keep the release tag, dashboard version and documentation aligned. For rc.6 these are v1.0.0-rc.6 and v9.29.5. Build archives using the `native-lab-manager` prefix and retain the matching checksum manifest; do not rename runtime integration identifiers as part of a cosmetic change. The runtime does not need a JavaScript build tool. Document new dependencies and their licenses.
 
 ## Updating the manifest
 

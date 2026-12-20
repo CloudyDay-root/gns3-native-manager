@@ -6,7 +6,7 @@ Use a fork or local clone of the public source. Start from a clean branch and ke
 
 - Describe what users see, what you expected and how to reproduce it with a disposable lab.
 - Read [Development](DEVELOPMENT.md) and [Architecture](ARCHITECTURE.md). Discuss changes to supported versions, authentication, storage ownership or removal behavior before relying on a new design.
-- Include documentation and [test evidence](TESTING.md). Run the synthetic alert tests when editing monitoring or notification behavior. Add a [changelog](CHANGELOG.md) entry for user-visible changes. State which tests used fixtures and which exercised an installed system.
+- Include documentation and [test evidence](TESTING.md). Run the synthetic alert tests when editing monitoring or notification behavior; run the installer/removal and management-progress fixtures when editing operations, safety checks or reporting. Add a [changelog](CHANGELOG.md) entry for user-visible changes. State which tests used fixtures and which exercised an installed system.
 - Supply only work you can contribute under the [project license](../LICENSE). Preserve attribution and review [third-party terms](../THIRD_PARTY.md) for new dependencies.
 
 ## Before opening a pull request

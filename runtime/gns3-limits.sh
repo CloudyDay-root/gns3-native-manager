@@ -21,7 +21,7 @@ if [[ -n "$CGROUP" && -d "/sys/fs/cgroup${CGROUP}" ]]; then
         echo "$FILE: $(cat "/sys/fs/cgroup${CGROUP}/$FILE")"
     done
 else
-    echo "GNS3 resource slice is inactive."
+    echo "[SKIP] GNS3 resource slice is inactive."
 fi
 
 echo
@@ -31,7 +31,7 @@ if mountpoint -q /gns3; then
     df -h /gns3
     findmnt /gns3
 else
-    echo "WARNING: GNS3 storage is not mounted."
+    echo "[WARNING] GNS3 storage is not mounted."
 fi
 
 echo
@@ -59,7 +59,7 @@ if [[ "$PID" -gt 0 ]]; then
     taskset -pc "$PID"
     grep Cpus_allowed_list /proc/"$PID"/status
 else
-    echo "GNS3 server is stopped."
+    echo "[SKIP] GNS3 server is stopped."
 fi
 
 echo

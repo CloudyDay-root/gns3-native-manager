@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.0-rc.6 · 20 December 2026
+
+- Added explicit terminal stages for installer preflight, storage preparation, package deployment, authentication, service setup, final readiness, all removal previews and all three removal modes. Output identifies the failed stage and skipped actions; no credential values are reported.
+- Dashboard v9.29.5 extends named progress to lifecycle and separate GUI recovery, RAM/CPU/swap/weight/affinity and reset rollback, storage resizing and allocation-only recovery, and dashboard/native password recovery. Both interactive password prompts retry invalid length or mismatched confirmation and stop on unsafe input. Existing password limits, hashing, locks, confirmation, authorization and backing-disk guards remain unchanged. Added read-only systemd/kernel observations; unavailable or differing observations are not reported as verified. Preserved machine-readable outputs and exact persistent recovery journal records.
+- Added host-independent installation/removal and management-progress fixtures (including simulated resource reset rollback, GUI shutdown/recovery, resize/recovery and guard retention), updated public documentation and printable user guide. The RC.5 trial was interrupted at password validation; RC.6 live clean-install/removal acceptance is still pending.
+
 ## v1.0.0-rc.5 · 20 December 2026
 
 - Renamed the independent project to Native Lab Manager; updated dashboard, login, notifications, desktop shortcut, administrator prompts, release artifacts and public documentation. Retained the internal integration identifiers and upstream product names. The rebuilt candidate uses dashboard v9.29.3; the prior v9.29.2 draft was not published as rc.5.

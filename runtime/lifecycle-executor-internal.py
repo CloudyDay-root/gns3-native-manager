@@ -5,7 +5,7 @@ LOCK='/var/lib/gns3-manager/operation.lock'
 GUARD='/var/lib/gns3-manager/storage-expansion.pending'
 UNITS={k:'gns3-'+k+'.service' for k in ('server','gui')}
 def reject(msg,code=1):
-    print(msg,file=sys.stderr); raise SystemExit(code)
+    print("[FAIL] "+msg,file=sys.stderr,flush=True); print("[STOP] Inspect service state before retrying; no automatic retry.",file=sys.stderr,flush=True); raise SystemExit(code)
 def ctl(*args):
     return subprocess.run(['/usr/bin/systemctl','--user',*args],capture_output=True,text=True,stdin=subprocess.DEVNULL)
 def properties(unit):
@@ -50,6 +50,7 @@ def preflight(target,action):
 def request_gui_close(gui):
     # GNS3 handles SIGTERM via Qt closeAllWindows. Do not start a systemd
     # stop job while a user can still decline the native project prompt.
+    print("[RUNNING] Verify GUI identity for graceful close",flush=True)
     pid = int(gui['MainPID'])
     if pid <= 0:
         reject('Missing GUI MainPID')
@@ -75,7 +76,8 @@ def request_gui_close(gui):
             reject('GUI changed during close request')
         poll = select.poll()
         poll.register(fd, select.POLLIN)
-        print('Check the GNS3 window for an exit prompt. Save your work before confirming.', flush=True)
+        print('[WARNING] Check the GNS3 window for an exit prompt. Save your work before confirming.', flush=True)
+        print('[RUNNING] Request graceful GUI close and await exit',flush=True)
         signal.pidfd_send_signal(fd, signal.SIGTERM)
         if not poll.poll(8000):
             reject('GUI still open. Resolve the GNS3 prompt or close it manually. No automatic retry or restart.')
@@ -85,11 +87,13 @@ def request_gui_close(gui):
         state = properties(UNITS['gui'])
         if state['ActiveState'] == 'inactive' and state.get('Result') == 'success':
             snapshot()
+            print("[PASS] GUI exit and service state verified",flush=True)
             return state
         time.sleep(0.1)
     reject('GUI exit could not be verified. No restart attempted.')
 
 def recover_gui(check_only=False):
+    print("[RUNNING] Verify failed GUI and residual processes",flush=True)
     # Only the failed GUI's single verified process; never signal server or appliances.
     if not os.path.ismount('/gns3') or os.path.lexists(GUARD): reject('Storage not ready')
     g=properties(UNITS['gui']); b=properties(UNITS['server']); sl=properties('gns3.slice')
@@ -111,11 +115,15 @@ def recover_gui(check_only=False):
             args=Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')
             if args[:2]!=[b'/gns3/venv/bin/python',b'/gns3/venv/bin/gns3']: reject('Unexpected GUI command')
             if check_only: return
+            print('[WARNING] Force termination of the single verified GUI process; unsaved GUI changes may be lost.',flush=True)
+            print('[RUNNING] Terminate verified residual GUI process',flush=True)
             signal.pidfd_send_signal(fd,signal.SIGKILL)
             poll=select.poll(); poll.register(fd,select.POLLIN)
             if not poll.poll(10000): reject('GUI did not exit; no further signal sent')
         finally: os.close(fd)
     elif check_only: return
+    else: print('[SKIP] No residual GUI process to terminate',flush=True)
+    print('[RUNNING] Verify GUI process exit and clear failed state',flush=True)
     for _ in range(20):
         if not gui_pids(): break
         time.sleep(.1)
@@ -126,26 +134,39 @@ def recover_gui(check_only=False):
     print('[PASS] GUI recovery completed; server unchanged')
 
 def main():
+    print("[RUNNING] Validate lifecycle request and shared lock",flush=True)
     if len(sys.argv) not in (3,4): reject('Invalid arguments',64)
     target,action=sys.argv[1:3]
     if target not in UNITS or action not in ('start','stop','restart','recover') or (action=='recover' and target!='gui') or (len(sys.argv)==4 and sys.argv[3]!='--check'): reject('Invalid arguments',64)
     a=os.fstat(9); b=os.stat(LOCK,follow_symlinks=False)
     if not stat.S_ISREG(b.st_mode) or b.st_uid!=0 or (a.st_dev,a.st_ino)!=(b.st_dev,b.st_ino): reject('Shared operation lock required',75)
     fcntl.flock(9,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    print('[PASS] Shared operation lock acquired',flush=True)
+    print(f'[INFO] Requested operation: {target} {action}',flush=True)
     if action=='recover':
-        recover_gui(len(sys.argv)==4); return
-    preflight(target,action); print('[PASS] Lifecycle safety checks')
-    if len(sys.argv)==4: return
+        recover_gui(len(sys.argv)==4)
+        if len(sys.argv)==4: print('[PASS] Recovery preflight verified; [SKIP] No changes made',flush=True)
+        return
+    print('[RUNNING] Check mount, recovery guard, service state and running processes',flush=True)
+    initial=preflight(target,action)
+    print('[INFO] Current state: '+', '.join(k+'='+v['ActiveState'] for k,v in initial.items()),flush=True)
+    print('[PASS] Lifecycle safety checks',flush=True)
+    if len(sys.argv)==4:
+        print('[SKIP] Service changes (check only)',flush=True)
+        return
     for step in (('stop','start') if action=='restart' else (action,)):
+        print(f"[RUNNING] Recheck safety before {target} {step}",flush=True)
         state=preflight(target,step)
         if target=='gui' and step=='stop' and state['gui']['ActiveState']=='active':
             p=request_gui_close(state['gui'])
             continue
+        print(f"[RUNNING] {step.capitalize()} {target} service",flush=True)
         r=ctl(step,UNITS[target]); p=properties(UNITS[target])
         expected='inactive' if step=='stop' else 'active'
         if r.returncode or p['ActiveState']!=expected or p.get('Result')!='success': reject(f"{target} {step}: {p['ActiveState']}/{p.get('SubState')}; result={p.get('Result')}. No automatic retry. {r.stderr.strip()}")
         snapshot()
-    print(f'[PASS] {target}: {p["ActiveState"]}')
+        print(f"[PASS] {target} {step}: {p['ActiveState']}; state and processes verified",flush=True)
+    print(f'[PASS] {target}: {p["ActiveState"]}',flush=True)
 if __name__=='__main__':
     try: main()
     except BlockingIOError: reject('Another operation is running',75)

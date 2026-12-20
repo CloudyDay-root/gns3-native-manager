@@ -138,8 +138,10 @@ def main():
 
     mode = sys.argv[1]
 
+    print("[RUNNING] Verify reset safety",flush=True)
     run(str(ROOT / "reset-preflight.py"))
 
+    print("[RUNNING] Read previous settings",flush=True)
     previous = snapshot()
     affinity_set(previous["affinity"])
 
@@ -166,6 +168,7 @@ def main():
             "affinity": ",".join(map(str, available))
         }
 
+        print("[RUNNING] Save and verify recovery snapshot",flush=True)
         recovery = subprocess.check_output(
             [str(ROOT / "save-resource-snapshot.py")],
             text=True
@@ -186,15 +189,18 @@ def main():
         run(str(ROOT / "reset-preflight.py"))
 
         try:
+            print("[RUNNING] Restore default systemd settings",flush=True)
             apply_settings(DEFAULTS)
             print("[PASS] Default systemd settings applied")
 
+            print("[RUNNING] Restore default CPU affinity",flush=True)
             apply_affinity(expected["affinity"])
             print("[PASS] Default CPU affinity saved")
 
+            print("[RUNNING] Verify all saved settings",flush=True)
             verify(expected)
             print("[PASS] Complete reset verified")
-            print("Storage capacity remains unchanged.")
+            print("[INFO] Storage capacity remains unchanged.")
             return
 
         except BaseException as error:
@@ -202,7 +208,7 @@ def main():
                 f"[FAIL] Reset failed: {error}",
                 file=sys.stderr
             )
-            print("Attempting rollback...")
+            print("[RUNNING] Attempt rollback to previous settings",flush=True)
 
             failures = []
 
@@ -225,7 +231,7 @@ def main():
                 print("[FAIL] Rollback incomplete.")
                 for failure in failures:
                     print(failure, file=sys.stderr)
-                print("Recovery snapshot:", recovery)
+                print("[INFO] Recovery snapshot:", recovery)
             else:
                 print("[PASS] Previous settings restored")
 
@@ -235,11 +241,12 @@ def main():
 
     print("\n[PASS] Reset execution plan validated")
     print("[PASS] Rollback properties validated")
-    print("[PASS] No resource settings modified")
+    print("[SKIP] Resource changes (check only)")
 
 if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        print(f"ERROR: {error}", file=sys.stderr)
+        print(f"[FAIL] {error}", file=sys.stderr)
+        print("[STOP] Inspect current settings and rollback result before retrying.",file=sys.stderr)
         sys.exit(1)
