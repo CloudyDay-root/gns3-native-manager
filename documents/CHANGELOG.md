@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.0 · 20 December 2026
+
+- Correct empty managed resource override directory cleanup after purge and complete removal. Preserve nonempty or unexpected paths, symlinks and parent directories. Uninstall retains resource overrides. Add regression coverage.
+- Preserve the installed RC.7 dashboard (v9.29.6), storage code, units and administrator helpers byte-for-byte. Document narrowly compatible removal of unchanged RC.7 installs. RC.7 operator-reported install, storage and runtime checks passed; corrected live complete removal, automatic override-directory cleanup, clean preflight, fresh installation and final operator-reported smoke checks passed. Stable publication updates documentation and checksums only; no further runtime change.
+
 ## v1.0.0-rc.7 · 20 December 2026
 
 - Dashboard v9.29.6 identifies the storage-safety candidate. RC.6 live expansion left a 16 MiB unallocated region associated with ext4 inode tables.

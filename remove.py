@@ -1,5 +1,6 @@
 """Removal for fresh installations carrying this release's ownership receipt."""
 import argparse
+import errno
 import fcntl
 import re
 import os
@@ -106,6 +107,38 @@ def user_files(mode, home):
     return files
 
 
+
+def cleanup_resource_directory(home, uid):
+    """Remove only an empty, real, user-owned managed override directory."""
+    label = home / '.config/systemd/user.control/gns3.slice.d'
+    descriptors = []
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    try:
+        # Anchor every component without following symlinks. The desktop
+        # phase runs as the user's UID, never as the privileged administrator.
+        descriptors.append(os.open(home, flags))
+        for part in ('.config', 'systemd', 'user.control'):
+            descriptors.append(os.open(part, flags, dir_fd=descriptors[-1]))
+        parent = descriptors[-1]
+        name = 'gns3.slice.d'
+        info = os.stat(name, dir_fd=parent, follow_symlinks=False)
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != uid:
+            print(f'[SKIP] Preserve unexpected override path: {label}', flush=True)
+            return
+        # rmdir is atomic and refuses nonempty directories; never recurse.
+        os.rmdir(name, dir_fd=parent)
+        print(f'[PASS] Removed empty resource override directory: {label}', flush=True)
+    except FileNotFoundError:
+        print(f'[SKIP] Resource override directory absent: {label}', flush=True)
+    except OSError as error:
+        if error.errno in (errno.ENOTEMPTY, errno.EEXIST, errno.ENOTDIR, errno.ELOOP):
+            print(f'[SKIP] Preserve nonempty or unexpected override path: {label}', flush=True)
+        else:
+            print(f'[WARNING] Override directory retained ({error.strerror}): {label}', flush=True)
+    finally:
+        for fd in reversed(descriptors):
+            os.close(fd)
+
 def user_phase(mode, apply):
     uid = os.getuid()
     stage('Desktop: verify installation receipt, mount and recovery guard')
@@ -115,7 +148,8 @@ def user_phase(mode, apply):
     stopped(uid)
     passed()
     stage('Desktop: verify installed files and allowed resource overrides')
-    files = user_files(mode, Path(pwd.getpwuid(uid).pw_dir))
+    home = Path(pwd.getpwuid(uid).pw_dir)
+    files = user_files(mode, home)
     for path in files:
         print(f'[INFO] Selected for removal: {path}', flush=True)
     passed()
@@ -132,6 +166,8 @@ def user_phase(mode, apply):
                 'extra files in venv. Review and back up before removal')
     passed()
     if not apply:
+        if mode != 'uninstall':
+            print('[INFO] Planned: remove the managed resource override directory only if empty and safe.', flush=True)
         print('[PASS] Desktop preview verified; no files changed.', flush=True)
         return
     stage('Desktop: disable and stop dashboard')
@@ -141,7 +177,7 @@ def user_phase(mode, apply):
     passed()
     stage('Desktop: recheck stopped services, file list and mount identity')
     stopped(uid)
-    require(files == user_files(mode, Path(pwd.getpwuid(uid).pw_dir)), 'file list changed')
+    require(files == user_files(mode, home), 'file list changed')
     identify(uid)
     passed()
     stage('Desktop: remove selected manager files, unit files and shortcut')
@@ -149,6 +185,10 @@ def user_phase(mode, apply):
         path.unlink()
         print(f'[PASS] Removed {path}', flush=True)
     passed()
+    if mode != 'uninstall':
+        stage('Desktop: clean empty resource override directory')
+        cleanup_resource_directory(home, uid)
+        passed()
     if mode != 'complete':
         stage('Desktop: remove private Python environment and inventory')
         require(identify(uid), 'mount changed')

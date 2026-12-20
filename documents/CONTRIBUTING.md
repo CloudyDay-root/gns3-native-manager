@@ -16,3 +16,5 @@ Review the staged diff and commit identity locally. Git author and committer nam
 Explain the problem, approach, test results and rollback. Include a synthetic example for behavior changes. For a documentation correction, a working link and a short explanation are usually enough.
 
 Keep Native Lab Manager branding distinct from upstream GNS3. Refer to GNS3 in dependency and compatibility descriptions, not as the project brand; do not add upstream logos or imply endorsement. See [trademark attribution](../THIRD_PARTY.md#trademark-attribution).
+
+The initial v1.0.0 scope is complete; future roadmap items are optional. Report reproducible issues with sanitized evidence and avoid implying guaranteed maintenance.

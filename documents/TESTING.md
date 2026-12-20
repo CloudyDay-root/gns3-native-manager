@@ -53,7 +53,7 @@ Run from the repository root:
 python3 -IB tests/installation-fixture.py
 ```
 
-The isolated tests exercise the actual password prompt function (mocked input), length boundaries, mismatch retry, no-echo fallback refusal, shell stage and failure handling, invalid arguments and checksum refusal. They call the desktop removal phase only on disposable synthetic files with mocked identity and service checks; they verify previews are read-only, selected settings retention and unknown-file refusal for all modes, and exact tagged mount-entry checks. No administrator removal, real service call, disk operation or package installation is performed. Test fixture passes do not certify production readiness.
+The isolated tests exercise the actual password prompt function (mocked input), length boundaries, mismatch retry, no-echo fallback refusal, shell stage and failure handling, invalid arguments and checksum refusal. They call the desktop removal phase only on disposable synthetic files with mocked identity and service checks; they verify previews are read-only, selected settings retention and unknown-file refusal for all modes, and exact tagged mount-entry checks. The desktop fixture also checks that purge/complete remove an empty manager override directory and preserve unrelated files, nested directories, parent directories and symlinks; uninstall keeps its resource overrides. No administrator removal, real service call, disk operation or package installation is performed. Test fixture passes do not certify production readiness.
 
 ## Management progress fixture
 
@@ -88,11 +88,25 @@ Use an isolated system with disposable data and a rollback snapshot. Record vers
 | Alerts | Compare normal live readings with the category labels. Verify preferences with synthetic data; warning suppression must not hide critical escalation. Do not stress real hardware or intentionally corrupt storage. |
 | Resources | After reboot, compare saved limits with the active slice. Check prior/requested/observed settings and distinguish unavailable readback from valid values. Check CPU affinity using visible positive process IDs and verified service membership. PID zero can refer to the checker itself. |
 | Lifecycle | A normal GUI close records success while the server stays active. Cancelling an exit must not trigger forced recovery. Check named lifecycle steps and explicit failure status. |
-| Storage | On a clean RC.7 disposable host, verify full physical coverage immediately after installation, then resize 15→16→15 GiB with appliances and services stopped. Check after each remount, after idle time and after reboot; verify no recovery guard and the expected capacity. Check a scheduled-trim dry run excludes /gns3. Do not deliberately corrupt the managed disk. |
+| Storage | On a clean disposable host, verify full physical coverage immediately after installation, then resize 15→16→15 GiB with appliances and services stopped. Check after each remount, after idle time and after reboot; verify no recovery guard and the expected capacity. Check a scheduled-trim dry run excludes /gns3. Do not deliberately corrupt the managed disk. |
 | Recovery | Use fixtures to verify wrong process, missing mount, busy lock, wrong disk and insufficient capacity refusals. Confirm failed verification retains the guard. |
+| Cleanup | Apply complete removal on a disposable unchanged RC.7 or v1.0.0 installation, verify the managed override directory is absent when empty, and confirm the next clean-install preview no longer refuses it. Check unrelated files and symlinks in fixtures; nonempty paths must be preserved. |
 | Data | Back up a synthetic lab including hidden files. Restore a separate copy and verify hashes and device state. Test each removal mode from a fresh snapshot against the [retention table](../REMOVE.md); verify terminal previews distinguish proposed actions from completed checks and privileged checks appear only during apply. |
 
-This is a plan for contributors. See [published testing limits](../README.md#testing-and-limitations) for the evidence available with this candidate.
+This is a reusable plan for contributors. See [published testing limits](../README.md#testing-and-limitations) for the evidence available with this version.
+
+## v1.0.0 release acceptance — 20 December 2026
+
+Operator-reported development-host evidence (Ubuntu Desktop 24.04, native GNS3 3.0.6, dashboard v9.29.6):
+
+- RC.6 native GUI/Web UI and VPCS lab, changed/default resource readback and reboot persistence/reset passed. RC.6 expansion reservation failed; RC.7 fixes that defect.
+- RC.7 clean install, 15→16→15 GiB resize with full physical extent verification, reboot at 15 GiB, no pending guard, scheduled TRIM exclusion in dry run and eight runtime regression checks passed.
+- All four host-independent fixture suites passed. Cleanup fixtures cover empty directories, nonempty unrelated contents, symlinks, ownership and parent preservation.
+- v1.0.0 corrected remover: CPU-weight override present before apply; preview read-only; actual complete removal automatically deleted the now-empty managed override directory, removed the backing disk and managed paths, and retained shared dependencies. Backing allocation before deletion was 15 GiB. No manual cleanup required.
+- Subsequent fresh-install preflight and installation completed, HTTP/version verification passed, and the operator reported all final storage and browser smoke tests passed. No raw credentials or personal logs are distributed.
+- Stable publication refreshes text documentation, printable guide and checksums only. Executable and test files are byte-identical to the accepted candidate.
+
+Not independently or live-certified: actual scheduled TRIM invocation, exceptional recovery of a real failed disk operation or hung GNS3 process, live uninstall/purge apply and retention, cross-host compatibility, long-term operation, enterprise suitability, or a comprehensive security audit. No new mandatory functionality remains in this release.
 
 ### Read-only storage acceptance checks
 

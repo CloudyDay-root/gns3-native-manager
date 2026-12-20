@@ -1,6 +1,6 @@
 # Development roadmap
 
-These are optional future contributions to Native Lab Manager, not features promised by v1.0.0-rc.7. Full clean-host verification remains a release gate, including terminal progress, secure password retry, actual resource readback and removal behavior. Host-independent test passes are not replacements for live acceptance. No delivery dates are promised. Start with a small proposal and define how a reviewer can verify the result.
+These are optional future contributions to Native Lab Manager, not features promised by v1.0.0. The initial development-host release acceptance is complete. Broader clean-host verification, exceptional recovery, and live uninstall/purge retention tests remain opportunities for contributors. Host-independent test passes are not replacements for live acceptance. No delivery dates are promised. Start with a small proposal and define how a reviewer can verify the result.
 
 | Area | First contribution | Evidence of success |
 |---|---|---|

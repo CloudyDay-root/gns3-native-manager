@@ -1,6 +1,6 @@
 # Architecture
 
-Native Lab Manager release v1.0.0-rc.7 uses dashboard v9.29.6. The public name is independent; the existing internal paths, service names, browser preference keys and authorization identifiers are intentionally unchanged to avoid changing the safety and removal contract. The manager runs on one Ubuntu desktop account. The browser talks to the manager on loopback port 8765. The GNS3 GUI and native Web UI use the controller on loopback port 3080. These interfaces have separate authentication.
+Native Lab Manager release v1.0.0 uses dashboard v9.29.6. The public name is independent; the existing internal paths, service names, browser preference keys and authorization identifiers are intentionally unchanged to avoid changing the safety and removal contract. The manager runs on one Ubuntu desktop account. The browser talks to the manager on loopback port 8765. The GNS3 GUI and native Web UI use the controller on loopback port 3080. These interfaces have separate authentication.
 
 | Area | Source | Responsibility |
 |---|---|---|
@@ -29,3 +29,5 @@ Storage changes cross a separate administrator authorization boundary. The privi
 The [installation guide](../INSTALL.md) describes system locations. The [data inventory](../README.md#where-data-lives) explains which paths can contain personal work. Keep all installed data outside the source tree.
 
 Human-facing operation progress uses named stages and truthful status markers. Helper stdout/stderr is captured for browser responses (not streamed). New observations do not authorize operations or substitute for live kernel enforcement. Keep snapshot JSON, internal paths and recovery journal records unchanged; the storage recovery predicate depends on exact journal text. See [terminal operation feedback](../README.md#terminal-operation-feedback).
+
+The stable release preserves the accepted RC.7 installed architecture; the v1.0.0 removal correction is restricted to safe empty-directory cleanup.

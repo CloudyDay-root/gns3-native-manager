@@ -20,3 +20,5 @@ Native Lab Manager is an independent application. A change of project branding d
 - Keep terminal recovery reporting separate from machine-facing data, including exact privileged storage journal records. Never turn a failed or unavailable observation into a verified result. Both credential prompts reject unprotected terminal input. The new progress reporting does not relax authorization or imply that a simulated recovery verified the real storage or process state.
 
 - RC.7 verifies offline inode-table state and complete physical extent coverage; an unsupported or ambiguous result fails closed. Keep the managed mount TRIM exclusion intact. Do not manually run discard or hole-punch operations against managed storage. Use the matching version of the removal tool.
+
+The v1.0.0 corrected complete removal passed on the development host. This is operational evidence, not an independent security audit.

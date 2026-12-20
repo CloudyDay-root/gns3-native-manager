@@ -113,7 +113,7 @@ def write(p, data):
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_bytes(data)
 
-def fixture(mode, extra=False):
+def fixture(mode, extra=False, unrelated=False):
     with tempfile.TemporaryDirectory(prefix='nlm-remove-fixture-') as tmp:
         base = Path(tmp).resolve()
         root, home = base/'managed', base/'home'
@@ -128,6 +128,9 @@ def fixture(mode, extra=False):
             write(root/'config'/name, b'fictional fixture')
         override = home/'.config/systemd/user.control/gns3.slice.d/50-CPUWeight.conf'
         write(override,b'[Slice]\nCPUWeight=50\n')
+        if unrelated:
+            write(override.parent/'99-custom.conf', b'[Slice]\nIOWeight=40\n')
+            write(override.parent/'nested/keep', b'private')
         project = root/'projects/example/fictional.gns3'
         write(project,b'fictional')
         write(root/'venv/pyvenv.cfg',b'fictional')
@@ -154,6 +157,7 @@ def fixture(mode, extra=False):
             assert not run.called
             assert all(p.read_bytes() == b for p,b in snapshot.items())
             assert 'Desktop preview verified; no files changed' in out.getvalue()
+            assert override.parent.is_dir()
             remove.user_phase(mode,True)
             assert all(c.args[0][0]=='systemctl' for c in run.call_args_list)
             assert run.call_count==2
@@ -162,12 +166,49 @@ def fixture(mode, extra=False):
             assert (root/'venv').exists() == (mode=='complete')
             assert (root/'config/dashboard-auth.json').exists() == (mode!='purge')
             assert override.exists() == (mode=='uninstall')
+            assert override.parent.exists() == (mode=='uninstall' or unrelated)
+            assert override.parent.parent.is_dir()
+            if unrelated:
+                assert (override.parent/'99-custom.conf').read_bytes()==b'[Slice]\nIOWeight=40\n'
+                assert (override.parent/'nested/keep').read_bytes()==b'private'
             assert '[PASS] Removed' in out.getvalue()
 for mode in remove.MODES:
     fixture(mode)
+    fixture(mode, unrelated=True)
 fixture('uninstall',extra=True)
 print('[PASS] All three desktop removal previews are read-only; simulated application retains expected user data')
 print('[PASS] Unknown private environment file blocks removal before service calls')
+
+with tempfile.TemporaryDirectory(prefix='nlm-empty-override-') as tmp:
+    home = Path(tmp).resolve()/'home'
+    home.mkdir()
+    path = home/'.config/systemd/user.control/gns3.slice.d'
+    target = Path(tmp)/'outside'
+    target.mkdir()
+    with contextlib.redirect_stdout(io.StringIO()):
+        # Absent path / repeated cleanup is harmless.
+        remove.cleanup_resource_directory(home, os.getuid())
+        path.mkdir(parents=True)
+        remove.cleanup_resource_directory(home, os.getuid())
+        assert not path.exists() and path.parent.is_dir()
+        remove.cleanup_resource_directory(home, os.getuid())
+        # An independently created symlink must not be followed.
+        path.symlink_to(target, target_is_directory=True)
+        remove.cleanup_resource_directory(home, os.getuid())
+        assert path.is_symlink() and target.is_dir()
+        path.unlink()
+        path.mkdir()
+        # Unexpected ownership is preserved.
+        remove.cleanup_resource_directory(home, os.getuid()+1)
+        assert path.is_dir()
+        path.rmdir()
+        path.parent.rmdir()
+        outside_parent = target/'gns3.slice.d'
+        outside_parent.mkdir()
+        path.parent.symlink_to(target, target_is_directory=True)
+        remove.cleanup_resource_directory(home, os.getuid())
+        assert outside_parent.is_dir() and path.parent.is_symlink()
+print('[PASS] Empty managed override directory removed; unrelated contents, symlinks, parents and unexpected ownership preserved')
 
 uuid = '12345678-1234-1234-1234-123456789abc'
 line = f'{remove.IMAGE} /gns3 ext4 loop,nosuid,nodev,nodiscard,nofail,X-fstrim.notrim 0 0 # gns3-native-{uuid}\n'
