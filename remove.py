@@ -164,7 +164,7 @@ def user_phase(mode, apply):
 
 
 def untag(text, uuid):
-    line = f'{IMAGE} /gns3 ext4 loop,nosuid,nodev,nodiscard,nofail 0 0 # gns3-native-{uuid}\n'
+    line = f'{IMAGE} /gns3 ext4 loop,nosuid,nodev,nodiscard,nofail,X-fstrim.notrim 0 0 # gns3-native-{uuid}\n'
     relevant = [s for s in text.splitlines(keepends=True) if not s.lstrip().startswith('#')
                 and (str(IMAGE) in s or any(field == '/gns3' or field.startswith('/gns3/') for field in s.split()) or uuid in s)]
     require(relevant == [line], 'unexpected mount entries')

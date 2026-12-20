@@ -1,6 +1,6 @@
 # Architecture
 
-Native Lab Manager release v1.0.0-rc.6 uses dashboard v9.29.5. The public name is independent; the existing internal paths, service names, browser preference keys and authorization identifiers are intentionally unchanged to avoid changing the safety and removal contract. The manager runs on one Ubuntu desktop account. The browser talks to the manager on loopback port 8765. The GNS3 GUI and native Web UI use the controller on loopback port 3080. These interfaces have separate authentication.
+Native Lab Manager release v1.0.0-rc.7 uses dashboard v9.29.6. The public name is independent; the existing internal paths, service names, browser preference keys and authorization identifiers are intentionally unchanged to avoid changing the safety and removal contract. The manager runs on one Ubuntu desktop account. The browser talks to the manager on loopback port 8765. The GNS3 GUI and native Web UI use the controller on loopback port 3080. These interfaces have separate authentication.
 
 | Area | Source | Responsibility |
 |---|---|---|
@@ -24,7 +24,7 @@ A dashboard settings request passes origin, session, request token and value che
 
 The server and GUI run as separate user services in the managed slice. The dashboard has its own service. Keep a graceful GUI exit distinct from emergency recovery. A timeout alone cannot establish which process is safe to stop.
 
-Storage changes cross a separate administrator authorization boundary. The privileged helper checks the caller, mounted filesystem, backing disk, available space and stopped workloads. A pending recovery marker prevents normal startup. Preserve the marker when verification fails. Never use an automatic retry to bypass a failed safety check.
+Storage changes cross a separate administrator authorization boundary. The privileged helper checks the caller, mounted filesystem, backing disk, available space and stopped workloads. The backing host is ext4. Fresh mkfs disables lazy inode and journal initialization, resize requests offline inode initialization and checks every group descriptor, and FIEMAP verifies complete allocation before success. The managed mount excludes scheduled TRIM and continuous discard. A pending recovery marker prevents normal startup. Preserve the marker when verification fails. Never use an automatic retry to bypass a failed safety check.
 
 The [installation guide](../INSTALL.md) describes system locations. The [data inventory](../README.md#where-data-lives) explains which paths can contain personal work. Keep all installed data outside the source tree.
 

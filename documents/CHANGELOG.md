@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.0-rc.7 · 20 December 2026
+
+- Dashboard v9.29.6 identifies the storage-safety candidate. RC.6 live expansion left a 16 MiB unallocated region associated with ext4 inode tables.
+- Initialize inode tables and journal eagerly at creation; force offline inode-table initialization on resize and check all expected groups. Reallocate before remount and verify complete physical extent coverage. Reject ambiguous or incomplete mappings.
+- Exclude the managed ext4 mount from standard scheduled TRIM and continuous discard; require an ext4 backing host. Match the exact revised tagged entry during removal. Preserve existing authorization, journal and startup guard behavior.
+- Update public installation, removal, testing and development documentation. Add allocation-specific tests. Live RC.7 acceptance is pending; no optional scope added.
+
 ## v1.0.0-rc.6 · 20 December 2026
 
 - Added explicit terminal stages for installer preflight, storage preparation, package deployment, authentication, service setup, final readiness, all removal previews and all three removal modes. Output identifies the failed stage and skipped actions; no credential values are reported.

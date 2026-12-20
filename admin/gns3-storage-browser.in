@@ -1,8 +1,11 @@
 #!/usr/bin/python3 -I
-import os, sys, re, subprocess, fcntl, stat, pathlib, pwd, time
+import os, sys, re, subprocess, fcntl, stat, pathlib, pwd, time, struct
 MARK='/var/lib/gns3-manager/storage-expansion.pending'
 D='/var/lib/gns3-storage/gns3-disk.img'; M='/gns3'; G=1024**3
 os.environ['PATH']='/usr/sbin:/usr/bin:/sbin:/bin'; os.environ['LC_ALL']='C'
+# e2fsprogs initializes newly added inode tables offline instead of deferring zeroing.
+os.environ.pop('RESIZE2FS_FORCE_LAZY_ITABLE_INIT',None)
+os.environ['RESIZE2FS_FORCE_ITABLE_INIT']='1'
 os.chdir('/')
 def report(level,message):
     # Human progress, not the persistent recovery journal or command output.
@@ -25,6 +28,68 @@ def run(*args, allowed=(0,)):
 def check(ok,msg):
     if not ok: raise RuntimeError(msg)
 def mounted(): return os.path.ismount(M)
+def inode_tables_initialized(info):
+    # Require all expected groups, not just any matching flag.
+    def number(key):
+        m=re.search(r'^'+key+r':\s*(\d+)\s*$',info,re.M)
+        if not m: raise RuntimeError('Unable to read ext4 geometry')
+        return int(m.group(1))
+    blocks,first,per=(number(key) for key in ('Block count','First block','Blocks per group'))
+    check(per>0 and blocks>first,'Invalid ext4 geometry')
+    expected=(blocks-first+per-1)//per
+    rows=re.findall(r'^Group (\d+):(.*)$',info,re.M)
+    return len(rows)==expected and all(int(index)==i and re.search(r'\bITABLE_ZEROED\b',line)
+                                      for i,(index,line) in enumerate(rows))
+def verify_inode_tables(disk):
+    report('RUNNING','Verify all ext4 inode tables initialized offline')
+    check(inode_tables_initialized(run('dumpe2fs',disk)),
+          'Uninitialized inode tables; offline initialization not verified')
+    report('PASS','All ext4 inode tables initialized')
+
+def extent_coverage(fd,size):
+    # Linux FS_IOC_FIEMAP ABI, supported target x86_64 Linux. SYNC includes
+    # unwritten allocated extents; unlike SEEK_HOLE these count as reserved.
+    header=struct.Struct('=QQIIII')
+    extent=struct.Struct('=QQQQQIIII')
+    position=0
+    while position<size:
+        buf=bytearray(header.size+256*extent.size)
+        header.pack_into(buf,0,position,size-position,1,0,256,0)
+        fcntl.ioctl(fd,0xC020660B,buf,True)
+        _,_,_,count,_,_=header.unpack_from(buf)
+        if not 0<count<=256: return False
+        previous=position
+        for i in range(count):
+            logical,physical,length,_,_,flags,*_=extent.unpack_from(buf,header.size+i*extent.size)
+            # Only LAST, UNWRITTEN and MERGED are acceptable. Unknown,
+            # delayed, encoded, shared or other ambiguous mappings fail closed.
+            if flags & ~(0x1|0x800|0x1000) or not length or not physical: return False
+            if logical>position or logical+length<=position: return False
+            position=logical+length
+            if position>=size: return True
+            if flags & 1: return False
+        if position<=previous: return False
+    return True
+
+def allocation_ok(disk,target):
+    try:
+        fd=os.open(disk,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        try:
+            before=os.fstat(fd)
+            if not stat.S_ISREG(before.st_mode) or before.st_size!=target or before.st_blocks*512<target:
+                return False
+            if not extent_coverage(fd,target): return False
+            after=os.fstat(fd)
+            return after.st_size==target and after.st_blocks*512>=target
+        finally: os.close(fd)
+    except (OSError,ValueError,struct.error):
+        return False
+
+def verify_allocation(disk,target):
+    report('RUNNING','Verify allocated blocks and full logical extent coverage')
+    check(allocation_ok(disk,target),'Allocation verification failed')
+    report('PASS','Physical allocation and extent coverage verified')
+
 def main():
     report("RUNNING","Validate administrator request and caller")
     recover=len(sys.argv)==2 and sys.argv[1]=='--recover-allocation'
@@ -57,6 +122,11 @@ def main():
     uuid=run('findmnt','-n','-o','UUID','--mountpoint',M)
     check(uuid=='@DISK_UUID@' and uuid==run('blkid','-p','-s','UUID','-o','value',D),'UUID mismatch')
     report('PASS','Backing identity and mount verified')
+    report('RUNNING','Verify managed discard protection')
+    options=run('findmnt','--fstab','-n','-M',M,'-o','OPTIONS')
+    check('\n' not in options and {'nodiscard','X-fstrim.notrim'}<=set(options.split(',')) and 'discard' not in options.split(','),'Managed TRIM exclusion missing or conflicting')
+    check('discard' not in run('findmnt','-n','-M',M,'-o','OPTIONS').split(','),'Active mount enables discard')
+    report('PASS','Managed mount excludes scheduled TRIM and continuous discard')
     report('INFO',f'Current backing allocation: {st.st_size/G:.2f} GiB')
     if recover:
         report('RUNNING','Verify supported recovery marker, journal and host reserve')
@@ -75,13 +145,14 @@ def main():
         info=run('dumpe2fs','-h',D)
         count,block=(int(re.search(r'^'+key+r':\s*(\d+)$',info,re.M).group(1)) for key in ('Block count','Block size'))
         check(count*block==st.st_size,'Filesystem geometry differs from backing')
+        verify_inode_tables(D)
         run('fallocate','-l',str(st.st_size),D)
         with open(D,'rb') as f: os.fsync(f.fileno())
         run('e2fsck','-f','-n',D)
-        check(os.stat(D).st_size==st.st_size and os.stat(D).st_blocks*512>=st.st_size,'Allocation verification failed')
+        verify_allocation(D,st.st_size)
         run('mount',M)
         check(mounted() and run('findmnt','-n','-o','UUID','--mountpoint',M)==uuid and run('findmnt','-n','-o','SOURCE','--mountpoint',M) in run('losetup','-j',D,'-n','-O','NAME').splitlines(),'Remount verification failed')
-        check(os.stat(D).st_blocks*512>=st.st_size,'Allocation verification failed after mount')
+        check(allocation_ok(D,st.st_size),'Allocation verification failed after mount')
         fs=os.statvfs(M); check(st.st_size*.90<=fs.f_blocks*fs.f_frsize<=st.st_size,'Capacity verification failed')
         with journal.open('a') as f:
             f.write('Allocation-only recovery verified; capacity unchanged.\n'); f.flush(); os.fsync(f.fileno())
@@ -127,7 +198,7 @@ def main():
     try:
         stopped(); run('umount',M); unmounted=True; stage('Unmounted')
         run('udevadm','settle'); check(not run('losetup','-j',D),'Loop still attached')
-        run('e2fsck','-f','-p',D,allowed=(0,1)); stage('Filesystem check passed')
+        run('e2fsck','-f','-p','-E','nodiscard',D,allowed=(0,1)); stage('Filesystem check passed')
         if shrinking:
             report('RUNNING','Verify conservative offline shrink minimum')
             def geometry():
@@ -137,7 +208,7 @@ def main():
             minimum=int(re.search(r'Estimated minimum size of the filesystem:\s*(\d+)',run('resize2fs','-P',D)).group(1))
             check(target%block==0 and target//block>=minimum+(2*G)//block,'Target below conservative offline minimum')
             run('resize2fs',D,str(target//block)); stage('Filesystem reduced')
-            run('e2fsck','-f','-p',D,allowed=(0,1))
+            run('e2fsck','-f','-p','-E','nodiscard',D,allowed=(0,1))
             count,block=geometry(); check(count*block==target,'Reduced geometry mismatch; backing retained')
             report('RUNNING','Reduce backing file only after verified filesystem shrink')
             with open(D,'r+b') as f:
@@ -147,13 +218,14 @@ def main():
             run('fallocate','-l',str(target),D); stage('Backing expanded')
             run('resize2fs',D); stage('Filesystem expanded')
             run('fallocate','-l',str(target),D)
-        run('e2fsck','-f','-p',D,allowed=(0,1)); stage('Final filesystem check passed')
+        run('e2fsck','-f','-p','-E','nodiscard',D,allowed=(0,1)); stage('Final filesystem check passed')
+        verify_inode_tables(D)
         run('fallocate','-l',str(target),D)
         with open(D,'rb') as f: os.fsync(f.fileno())
         run('mount',M); verify_mount()
         report('PASS','Remount identity verified')
         report('RUNNING','Verify final backing allocation and filesystem capacity')
-        check(os.stat(D).st_size==target and os.stat(D).st_blocks*512>=target,'Allocation verification failed')
+        verify_allocation(D,target)
         fs=os.statvfs(M); capacity=fs.f_blocks*fs.f_frsize
         check((capacity<old_capacity if shrinking else capacity>old_capacity) and capacity>=target*0.90 and capacity<=target,'Filesystem capacity verification failed')
         stage(f'Resize completed; usable capacity {capacity/G:.2f} GiB.'); clear()
@@ -165,7 +237,7 @@ def main():
         elif not mounted():
             try:
                 run('udevadm','settle'); check(not run('losetup','-j',D),'Loop still attached')
-                run('e2fsck','-f','-p',D,allowed=(0,1)); run('mount',M); verify_mount()
+                run('e2fsck','-f','-p','-E','nodiscard',D,allowed=(0,1)); run('mount',M); verify_mount()
                 stage('Safe remount completed; expansion remains unverified.')
             except Exception as recovery:
                 stage('Recovery failed: '+str(recovery))

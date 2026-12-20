@@ -1,6 +1,6 @@
 # Removal manual
 
-This guide applies to Native Lab Manager. Use the existing managed-service and storage identifiers shown below; the rebrand does not change installed paths. Read the [risk and liability notice](DISCLAIMER.md). You are responsible for verifying backups before removal. Use the same verified release directory that installed this system, outside /gns3, as the original desktop account. Legacy installations without a matching installer receipt are protected. There is no in-place conversion or automatic reinstall over retained storage.
+This guide applies to Native Lab Manager. Use the existing managed-service and storage identifiers shown below; the rebrand does not change installed paths. Read the [risk and liability notice](DISCLAIMER.md). You are responsible for verifying backups before removal. Use the same verified release directory that installed this system, outside /gns3, as the original desktop account. Legacy installations without a matching installer receipt are protected. There is no in-place conversion or automatic reinstall over retained storage. RC.7 verifies the exact tagged mount entry, including nodiscard and X-fstrim.notrim. Use the original verified release remover for RC.6 or older; do not edit its mount entry to satisfy RC.7 removal.
 
 AI tools helped develop the removal process and its instructions. Read the [AI disclosure](DISCLAIMER.md#ai-assisted-development). Check the selected mode and its effect on your data before confirming.
 

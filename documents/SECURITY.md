@@ -18,3 +18,5 @@ Native Lab Manager is an independent application. A change of project branding d
 - Use the [installation guide](../INSTALL.md) to configure root-owned uBridge with narrowly granted network capabilities and authorized desktop group access. Do not run the desktop GUI or dashboard as root. Secure the initial accounts. Keep a verified independent backup before storage or removal operations.
 
 - Keep terminal recovery reporting separate from machine-facing data, including exact privileged storage journal records. Never turn a failed or unavailable observation into a verified result. Both credential prompts reject unprotected terminal input. The new progress reporting does not relax authorization or imply that a simulated recovery verified the real storage or process state.
+
+- RC.7 verifies offline inode-table state and complete physical extent coverage; an unsupported or ambiguous result fails closed. Keep the managed mount TRIM exclusion intact. Do not manually run discard or hole-punch operations against managed storage. Use the matching version of the removal tool.

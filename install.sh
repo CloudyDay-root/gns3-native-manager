@@ -29,7 +29,7 @@ stage "$STEP"
 sha256sum --quiet -c SHA256SUMS || fail 'Release files changed'
 pass
 cat DISCLAIMER.md
-echo 'Native Lab Manager plan: fresh 15 GiB private storage, GNS3 3.0.6 and dashboard v9.29.5. No existing installation will be replaced.'
+echo 'Native Lab Manager plan: fresh 15 GiB private storage, GNS3 3.0.6 and dashboard v9.29.6. No existing installation will be replaced.'
 stage 'Check for conflicting installation paths'
 for target in /gns3 /var/lib/gns3-storage /var/lib/gns3-manager /etc/systemd/system/gns3.mount /usr/local/libexec/gns3-{storage-browser,dashboard-recovery-authorize} /usr/share/polkit-1/actions/org.gns3native.{storage,dashboard.recovery}.policy "$HOME"/.config/systemd/user/gns3{.slice,-*.service*,.slice.d} "$HOME"/.config/systemd/user.control/gns3.slice.d "$HOME"/.local/share/applications/gns3-management.desktop; do
     [[ ! -e "$target" && ! -L "$target" ]] || fail "Existing path $target"
@@ -45,7 +45,7 @@ source /etc/os-release
 (( $(nproc) >= 4 )) || fail 'Requires four available logical CPUs'
 pass
 stage 'Check required host commands'
-for cmd in python3 sudo pkexec systemctl qemu-system-x86_64 qemu-img vpcs ubridge mcopy mformat getcap xdg-open taskset ss sensors flock; do
+for cmd in python3 sudo pkexec systemctl qemu-system-x86_64 qemu-img vpcs ubridge mcopy mformat getcap xdg-open taskset ss sensors flock fallocate mkfs.ext4 e2fsck resize2fs dumpe2fs blkid losetup; do
     command -v "$cmd" >/dev/null || fail "Missing $cmd"
     printf '[PASS] Found %s\n' "$cmd"
 done
@@ -63,7 +63,8 @@ python3 -IB -c 'import venv,ensurepip'
 systemctl --user show -p Version >/dev/null
 [[ -z $(ss -H -lnt 'sport = :3080 or sport = :8765') ]] || fail 'Port 3080 or 8765 already in use'
 pass
-stage 'Check space for dedicated storage and host reserve'
+stage 'Check ext4 backing host and space for dedicated storage'
+[[ $(findmnt -n -T /var/lib -o FSTYPE) == ext4 ]] || fail 'Requires an ext4 filesystem under /var/lib for physical allocation'
 (( $(df -B1 --output=avail /var/lib | tail -1) >= 26*1024**3 )) || fail 'Need 26 GiB free under /var/lib'
 pass
 if [[ $1 == --dry-run ]]; then echo '[PASS] Preflight passed. No changes.'; echo '[SKIP] Storage creation, installation and service startup (dry run).'; exit 0; fi
@@ -135,7 +136,7 @@ for _ in range(25):
         c=http.client.HTTPConnection('127.0.0.1',8765,timeout=2)
         c.request('GET','/')
         response=c.getresponse()
-        if response.status==200 and b'v9.29.5' in response.read():
+        if response.status==200 and b'v9.29.6' in response.read():
             break
     except OSError:
         pass

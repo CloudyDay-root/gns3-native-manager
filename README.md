@@ -2,7 +2,7 @@
 
 An independent, open-source management dashboard for native GNS3 installations on Ubuntu Linux. Run GNS3 directly on Ubuntu Desktop. The local dashboard starts and stops the GNS3 server and desktop GUI, shows resource use and temperatures, and manages CPU, memory, swap and a dedicated storage disk.
 
-**v1.0.0-rc.6 · Release candidate · 20 December 2026**
+**v1.0.0-rc.7 · Release candidate · 20 December 2026**
 
 Native Lab Manager is an independent community project, not affiliated with, endorsed by or sponsored by SolarWinds or GNS3. GNS3 is a registered trademark of SolarWinds; its name identifies the compatible upstream software only. Other third-party marks belong to their respective owners.
 
@@ -20,7 +20,7 @@ Start with [installation](INSTALL.md) and the [disclaimer](DISCLAIMER.md). Insta
 
 ## Supported GNS3 version
 
-This build targets **GNS3 Server 3.0.6 and GNS3 GUI 3.0.6** running natively on Ubuntu Desktop 24.04 with KVM. The installer pins both versions and PyQt6 6.12.1. The manager dashboard has its own version, v9.29.5. Other GNS3 versions, mixed versions, external controllers and GNS3 VM deployments have not been verified.
+This build targets **GNS3 Server 3.0.6 and GNS3 GUI 3.0.6** running natively on Ubuntu Desktop 24.04 with KVM. The installer pins both versions and PyQt6 6.12.1. The manager dashboard has its own version, v9.29.6. Other GNS3 versions, mixed versions, external controllers and GNS3 VM deployments have not been verified.
 
 ## First login
 
@@ -37,9 +37,15 @@ Open Native Lab Manager at http://127.0.0.1:8765/. Sign in as `admin` with the d
 
 Stop workloads before lowering memory or swap. Restart managed processes after changing CPU affinity. Before resizing storage, verify an independent backup and stop appliances, GUI and server. Check the preview and administrator prompt. A pending recovery guard means the last operation needs attention. Never force a mount, truncate the disk or delete the guard to get past an error.
 
+## Dedicated storage allocation safety
+
+The managed 15 GiB backing disk is reserved on an ext4 host filesystem under /var/lib. RC.7 initializes inode tables and the journal at creation, requires offline inode-table initialization during resize, and verifies that every filesystem group reports initialized inode tables before remount. The physical allocation check includes both allocated block count and complete FIEMAP logical extent coverage, including allocated unwritten extents. Missing or ambiguous mappings fail verification. A failed resize retains the startup guard.
+
+The mount uses `nodiscard` and `X-fstrim.notrim` to prevent continuous discard and exclude the managed filesystem from the standard scheduled trim. Do not directly run fstrim on /gns3, punch holes in its backing file or alter these mount options. Normal host filesystem trim is not disabled. These safeguards do not protect against arbitrary privileged modifications or hardware failures.
+
 ## Terminal operation feedback
 
-Routine management is browser-based; terminal commands are for installation, removal, development, diagnostics and documented emergency recovery. Native Lab Manager v9.29.5 uses consistent status markers in its human-facing installation, removal, lifecycle, resource, storage and password recovery operations. Browser requests capture the operation result; they do not stream a live terminal. Long or upstream output may be abbreviated in the browser result.
+Routine management is browser-based; terminal commands are for installation, removal, development, diagnostics and documented emergency recovery. Native Lab Manager v9.29.6 uses consistent status markers in its human-facing installation, removal, lifecycle, resource, storage and password recovery operations. Browser requests capture the operation result; they do not stream a live terminal. Long or upstream output may be abbreviated in the browser result.
 
 | Operation | Reported information |
 |---|---|
@@ -160,7 +166,7 @@ Three recovery checks used temporary test resources on the same machine.
 | Missing storage | Startup guards rejected an unmounted test directory. | Booting with the managed disk unavailable |
 | Storage recovery | A temporary ext4 image passed two filesystem checks and retained its contents after allocation. | Privileged unmount, reallocation and remount of the managed disk |
 
-The latest notification thresholds, suppression, escalation, and stale-state logic passed isolated synthetic tests. The desktop operator also reported successful simulated alert checks through the actual dashboard frontend on a separate localhost test port with no resource stress. Removing the unfinished Backup page and retaining seven-page navigation passed isolated checks; live verification of v9.29.5 remains pending. Production diagnostics snapshot and log rendering paths are unchanged. RC.5 reached password initialization in a clean-install trial after provisioning storage and packages, but rejected invalid password input by exiting; it required recovery and was not an uninterrupted acceptance pass. RC.6 adds interactive retry and named progress diagnostics throughout manager operations. Three host-independent fixtures exercise alert/navigation behavior, installer/removal checks, both password prompts, simulated lifecycle and storage operations, resource readbacks and affinity/reset rollback. The exact storage failure journal and recovery guard are checked in simulation. These are not real privileged or integrated GNS3 tests. A complete RC.6 clean-host installation, privileged removal, disk reclamation and full database restore remain unverified end to end. See the [test plan](documents/TESTING.md) for the clean-host verification gate. No performance or production-readiness guarantee is made. Do not use the installer to upgrade or replace an existing GNS3 installation.
+RC.6 completed a desktop clean-install trial, native GUI/Web UI and a VPCS lab, resource settings/readback, reboot persistence and default reset, as reported by the test operator. A live expansion from 15 to 16 GiB completed, but subsequent extent inspection found 16 MiB of unallocated inode-table regions. Physical reservation therefore did not pass. RC.7 addresses this defect with offline inode initialization, full extent verification and scheduled TRIM exclusion. Four isolated fixture suites cover alerts, installer/removal, manager operations and storage allocation. The storage fixture also checks genuine allocation and hole detection using disposable files on a compatible filesystem. No live RC.7 installation, resize, reboot or removal is certified yet. See the [test plan](documents/TESTING.md) for remaining acceptance checks. No performance or production-readiness guarantee is made. Do not use the installer to upgrade or replace an existing GNS3 installation.
 
 ## Security and licensing
 

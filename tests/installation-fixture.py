@@ -170,10 +170,10 @@ print('[PASS] All three desktop removal previews are read-only; simulated applic
 print('[PASS] Unknown private environment file blocks removal before service calls')
 
 uuid = '12345678-1234-1234-1234-123456789abc'
-line = f'{remove.IMAGE} /gns3 ext4 loop,nosuid,nodev,nodiscard,nofail 0 0 # gns3-native-{uuid}\n'
+line = f'{remove.IMAGE} /gns3 ext4 loop,nosuid,nodev,nodiscard,nofail,X-fstrim.notrim 0 0 # gns3-native-{uuid}\n'
 other = '# fixture\nUUID=example / ext4 defaults 0 1\n'
 assert remove.untag(other+line,uuid)==other
-for bad in (other, other+line+line, other+line.replace('nodiscard,',''), other+line+'example /gns3/nested ext4 defaults 0 0\n'):
+for bad in (other, other+line+line, other+line.replace('nodiscard,',''), other+line.replace(',X-fstrim.notrim',''), other+line+'example /gns3/nested ext4 defaults 0 0\n'):
     try:
         remove.untag(bad,uuid)
     except SystemExit as err:

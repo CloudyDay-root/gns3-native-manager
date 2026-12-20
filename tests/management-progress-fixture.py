@@ -103,7 +103,7 @@ systemctl() {
 print('[PASS] Resource request/readback, mismatch warning and invalid limit refusal')
 
 # Storage simulator: real helper logic, no real mount, loop, resize, root or service operations.
-def storage_case(mode,fail_allocation=False):
+def storage_case(mode,fail_allocation=False,fail_itable=False,fail_extent=False):
     with tempfile.TemporaryDirectory(prefix='nlm-storage-report-') as d:
         base=Path(d); disk=base/'disk'; mount=base/'mount'; marker=base/'guard'; lock=base/'lock'; journal=base/'journal'
         g=4096
@@ -139,7 +139,7 @@ def storage_case(mode,fail_allocation=False):
                 return SimpleNamespace(f_blocks=capacity//block,f_frsize=block,f_bavail=max(0,capacity//block-1))
             def geteuid(self):return 0
             environ={'PKEXEC_UID':str(uid)}
-        ns.update(os=OSProxy(),MARK=str(marker),D=str(disk),M=str(mount),G=g,mounted=lambda:st['mounted'])
+        ns.update(allocation_ok=lambda path,size: st['allocation']>=size and not fail_extent,os=OSProxy(),MARK=str(marker),D=str(disk),M=str(mount),G=g,mounted=lambda:st['mounted'])
         ns['pwd']=SimpleNamespace(getpwuid=lambda u:SimpleNamespace(pw_name='fixture'))
         ns['fcntl']=SimpleNamespace(flock=lambda *a:None,LOCK_EX=1,LOCK_NB=2)
         def simulate(args,**kwargs):
@@ -149,12 +149,13 @@ def storage_case(mode,fail_allocation=False):
             if cmd=='runuser': stdout='inactive'
             elif cmd=='findmnt':
                 key=args[args.index('-o')+1]
-                stdout={'SOURCE':'fixture-loop','FSTYPE':'ext4','UUID':uuid}[key]
+                stdout={'SOURCE':'fixture-loop','FSTYPE':'ext4','UUID':uuid,'OPTIONS':'rw,nodiscard,X-fstrim.notrim'}[key]
             elif cmd=='losetup': stdout='fixture-loop' if st['mounted'] else ''
             elif cmd=='blkid': stdout=uuid
             elif cmd=='umount': st['mounted']=False
             elif cmd=='mount': st['mounted']=True
-            elif cmd=='dumpe2fs': stdout=f"Block count: {st['geometry']//block}\nBlock size: {block}"
+            elif cmd=='dumpe2fs':
+                stdout=f"Block count: {st['geometry']//block}\nBlock size: {block}\nFirst block: 0\nBlocks per group: 100\nGroup 0: (Blocks 0-99) {'[INODE_UNINIT]' if fail_itable else '[ITABLE_ZEROED]'}"
             elif cmd=='resize2fs':
                 if args[1]=='-P': stdout='Estimated minimum size of the filesystem: 1'
                 else: st['geometry']=int(args[2])*block if len(args)==3 else disk.stat().st_size
@@ -172,12 +173,16 @@ def storage_case(mode,fail_allocation=False):
         assert '[RUNNING] Verify backing ownership' in report
         assert '[INFO] Current backing allocation:' in report
         assert disk.stat().st_size==target
-        if fail_allocation:
+        if fail_allocation or fail_extent or fail_itable:
             assert result==1 and marker.exists()
-            assert journal.read_text().splitlines()[-2:]==[
-                'FAILURE: Allocation verification failed',
-                'If expansion began, guard retained; inspect before restarting GNS3. Do not manually truncate backing disk.'
-            ]
+            if fail_itable:
+                assert 'FAILURE: Uninitialized inode tables; offline initialization not verified' in journal.read_text().splitlines()
+                assert journal.read_text().splitlines()[-1]=='If expansion began, guard retained; inspect before restarting GNS3. Do not manually truncate backing disk.'
+            else:
+                assert journal.read_text().splitlines()[-2:]==[
+                    'FAILURE: Allocation verification failed',
+                    'If expansion began, guard retained; inspect before restarting GNS3. Do not manually truncate backing disk.'
+                ]
             assert '[STOP]' in report
         else:
             assert result==0 and not marker.exists() and st['mounted']
@@ -188,6 +193,8 @@ storage_case('expand')
 storage_case('shrink')
 storage_case('recover')
 storage_case('expand',fail_allocation=True)
+storage_case('expand',fail_extent=True)
+storage_case('expand',fail_itable=True)
 print('[PASS] Simulated expansion, reduction and allocation recovery; exact failure journal and retained guard')
 print('[PASS] No real services, administrator commands or managed disks accessed')
 
