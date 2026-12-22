@@ -12,6 +12,8 @@ import xml.etree.ElementTree as ET
 
 files = [Path(line[66:]) for line in Path('SHA256SUMS').read_text().splitlines()]
 for path in files:
+    if path.suffix.lower() == ".pdf":
+        continue  # Binary documentation is covered by the checksum manifest.
     text = path.read_text()
     first = text.splitlines()[0]
     if path.suffix == '.py' or (first.startswith('#!') and 'python' in first):

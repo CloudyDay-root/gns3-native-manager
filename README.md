@@ -18,6 +18,101 @@ This build is for evaluation on a clean test system. Native Lab Manager is inten
 
 Start with [installation](INSTALL.md) and the [disclaimer](DISCLAIMER.md). Installation, removal and manager maintenance operations report named stages, explicit checks, skipped work and failures. Initial dashboard password setup allows retry for invalid length or mismatched confirmation. Keep the complete verified package outside /gns3 for removal. Read the [testing limits](#testing-and-limitations) before choosing a machine.
 
+## Deployment architecture and comparison
+
+Native Lab Manager is an independent management layer for a native GNS3 installation on Ubuntu Desktop. On a physical Linux host, this is already a bare-metal deployment: GNS3 runs without an intermediate GNS3 VM, and compatible QEMU workloads use the host's KVM acceleration. Standard GNS3 also supports native Linux and dedicated physical servers. Native Lab Manager does not introduce a hypervisor, change GNS3's simulation engine or require a GNS3 VM.
+
+### Detailed system architecture
+
+```mermaid
+flowchart TD
+  subgraph UI["Local operator interfaces"]
+    M["Manager browser :8765"]
+    W["Native GNS3 Web UI :3080"]
+    G["GNS3 Desktop GUI"]
+  end
+  subgraph HOST["Ubuntu Desktop 24.04 - physical Linux host"]
+    D["Manager Python service<br/>Session, request token, validation, monitoring"]
+    E["Lifecycle and resource executors<br/>Shared operation lock"]
+    P["Polkit authorization<br/>Privileged storage helper"]
+    S["systemd user services<br/>gns3.slice / cgroup v2"]
+    C["Native GNS3 Server 3.0.6<br/>Controller and compute"]
+    Q["QEMU appliance processes"]
+    V["VPCS processes"]
+    U["uBridge / virtual links"]
+    T["Dedicated ext4 at /gns3<br/>Projects, images, configs, logs"]
+    K["Linux kernel<br/>KVM, scheduling, memory, networking, VFS"]
+    B["Preallocated backing file<br/>Host ext4 filesystem"]
+  end
+  H["Physical CPU / RAM / SSD / NIC"]
+  M --> D
+  W --> C
+  G --> C
+  D --> E --> S
+  D --> P --> T
+  D -. "read-only observations" .-> K
+  S -. "limits and lifecycle" .-> C
+  S -. "managed GUI service" .-> G
+  C --> Q
+  C --> V
+  C --> U
+  C --> T
+  Q -->|"KVM acceleration"| K
+  V --> K
+  U --> K
+  T --> B --> K
+  K --> H
+```
+
+Manager commands control host services, resource settings and the dedicated storage. GNS3's native interfaces communicate with the controller separately. Virtual lab packets use the native GNS3 link mechanisms, not the manager dashboard. QEMU appliances still run as individual virtual machines; the absent intermediate VM is the *GNS3 server VM*, not the individual appliance VMs. VPCS and uBridge run as ordinary host processes. The 15 GiB initial allocation is a backing-file capacity, not an appliance RAM reservation. The manager dashboard is not in the appliance data path.
+
+### Virtualization stack comparison
+
+```mermaid
+flowchart TB
+  subgraph A["Native Lab Manager"]
+    direction TB
+    A1["QEMU virtual appliances"] --> A2["Native GNS3 Server"]
+    AM["Native Lab Manager"] -. "host management" .-> A2
+    A2 --> A3["Ubuntu Desktop + host KVM"] --> A4["Physical hardware"]
+  end
+  subgraph B["Standard native / bare-metal GNS3"]
+    direction TB
+    B1["QEMU virtual appliances"] --> B2["Native GNS3 Server"]
+    B2 --> B3["Linux + host KVM"] --> B4["Physical hardware"]
+  end
+  subgraph C["GNS3 VM on hosted hypervisor"]
+    direction TB
+    C1["QEMU virtual appliances"] --> C2["GNS3 Server"]
+    C2 --> C3["GNS3 VM - guest Linux / guest KVM"]
+    C3 --> C4["VMware Workstation / VirtualBox"] --> C5["Host OS"] --> C6["Physical hardware"]
+  end
+  subgraph D["Bare-metal EVE-NG"]
+    direction TB
+    D1["QEMU virtual appliances"] --> D2["EVE-NG platform"]
+    D2 --> D3["Linux + host KVM"] --> D4["Physical hardware"]
+  end
+```
+
+The following compares representative deployment models, not every available installation or configuration. The hosted-hypervisor column specifically means a **GNS3 server inside a GNS3 VM** on VMware Workstation or VirtualBox. A GNS3 GUI on the host can still talk to that server. If using KVM inside the guest, hardware-assisted nested virtualization must be exposed and supported by the host stack; other appliance types can have different requirements.
+
+| Property | Native Lab Manager | Standard native GNS3 | GNS3 VM on hosted hypervisor | Bare-metal EVE-NG |
+|---|---|---|---|---|
+| Intermediate lab server VM | None | None | Present | None |
+| KVM for QEMU appliances | Host KVM | Host KVM | Guest KVM if supported | Host KVM |
+| Nested virtualization for KVM appliances | Not required on a physical host | Not required on a physical host | Required for guest KVM | Not required on a physical host |
+| General-purpose Ubuntu desktop | Target deployment | Possible | Host-dependent | Not the typical dedicated server deployment |
+| Infrastructure management | Manager dashboard, systemd/cgroups and privileged helper | GNS3 plus host administration | GNS3 plus VM and host administration | EVE-NG plus host administration |
+| Resource controls | Managed host quotas, affinity, weight, memory and swap | Host-level administration | VM allocations and optional guest controls | Platform / host administration |
+| Storage | Dedicated preallocated ext4 backing file with guarded resizing | Host-managed storage | Guest filesystem on virtual disks | Host-managed storage |
+| Management activity | Manager-specific logs and diagnostics | GNS3 and host tools | GNS3, VM and host tools | EVE-NG and host tools |
+
+The Native Lab Manager contribution is the integrated installation and removal workflow, browser-based lifecycle and resource controls, monitoring, dedicated storage and management safety checks. Avoiding an intermediate server VM avoids that deployment layer, but actual CPU, RAM, storage and network performance depend on workloads, versions, settings and hardware. No comparative benchmark has been performed. Standard native GNS3 and bare-metal EVE-NG can already use host KVM; no superiority, scalability or production-readiness claim is made. References describe supported deployment models, not verification of all platforms or appliances by this project.
+
+**Upstream references:** [GNS3 local-server setup](https://docs.gns3.com/docs/getting-started/setup-wizard-local-server), [GNS3 on a remote server](https://docs.gns3.com/docs/getting-started/installation/remote-server), [GNS3 VM deployment options](https://docs.gns3.com/docs-3.1-en/gns3-vm/gns3-vm-usage), [EVE-NG Professional Cookbook, system requirements](https://www.eve-ng.net/wp-content/uploads/2025/12/EVE-PE-BOOK-6.4-5-2025.pdf#page=12).
+
+**[User guide with architecture addendum (PDF, documentation revision 1)](documents/native-lab-manager-1.0.0-user-guide-docs-r1.pdf).** The original v1.0.0 release assets remain unchanged.
+
 ## Supported GNS3 version
 
 This build targets **GNS3 Server 3.0.6 and GNS3 GUI 3.0.6** running natively on Ubuntu Desktop 24.04 with KVM. The installer pins both versions and PyQt6 6.12.1. The manager dashboard has its own version, v9.29.6. Other GNS3 versions, mixed versions, external controllers and GNS3 VM deployments have not been verified.

@@ -27,3 +27,7 @@ Include these details in the pull request or a local work note. Use synthetic ex
 - Migration and rollback procedure, followed by the next unfinished step
 
 If using an AI assistant, provide the relevant public files, the issue and a small synthetic example. Keep private logs, local paths, tokens, backups, images and databases out of prompts. Review suggested commands before executing them. The [disclaimer](../DISCLAIMER.md) covers AI assistance and operational risks.
+
+## Documentation revision 1
+
+See [architecture and deployment comparison](ARCHITECTURE.md#deployment-architecture-and-comparison) and the [revised PDF user guide](native-lab-manager-1.0.0-user-guide-docs-r1.pdf). This is a documentation-only revision after v1.0.0; preserve the original release tag and package checksums. Standard native GNS3 also supports bare-metal Linux. The project adds host management, not a new hypervisor. No benchmark or extended compatibility claim.

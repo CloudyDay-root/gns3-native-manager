@@ -1,5 +1,10 @@
 # Changelog
 
+## Documentation revision 1 · 21 December 2026
+
+- Add detailed management and virtualization diagrams, native GNS3 / hosted GNS3 VM / bare-metal EVE-NG comparison and a PDF architecture addendum. Correctly identify native GNS3 as an existing bare-metal option; no performance claims.
+- Documentation-only commit on main, not a new release. The v1.0.0 tag, original release assets, executable files, tests and deployment remain unchanged.
+
 ## v1.0.0 · 20 December 2026
 
 - Correct empty managed resource override directory cleanup after purge and complete removal. Preserve nonempty or unexpected paths, symlinks and parent directories. Uninstall retains resource overrides. Add regression coverage.
