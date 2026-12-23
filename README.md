@@ -8,7 +8,7 @@ Native Lab Manager is an independent community project, not affiliated with, end
 
 This build is for evaluation on a clean test system. Native Lab Manager is intended for personal use, education, research, experimentation and network laboratories. It has not undergone enterprise-grade stabilization, long-term or scalability testing, a comprehensive security audit, or production-readiness certification. Commercial, enterprise-production and mission-critical deployments are not recommended; their suitability has not been established. This is an intended-use and readiness statement, not a restriction on the rights granted by GPL-3.0-only. Installation allocates a 15 GiB disk and changes the system mount configuration. Complete removal deletes that disk and everything on it.
 
-[Installation](INSTALL.md) · [First login](#first-login) · [Notifications](#manager-notifications) · [Manual backup](#manual-backup) · [Removal](REMOVE.md) · [Testing and limitations](#testing-and-limitations) · [License](LICENSE)
+[Why use the manager?](#why-use-native-lab-manager) · [R2 user guide](documents/native-lab-manager-1.0.0-user-guide-docs-r2.pdf) · [Installation](INSTALL.md) · [First login](#first-login) · [Notifications](#manager-notifications) · [Manual backup](#manual-backup) · [Removal](REMOVE.md) · [Testing and limitations](#testing-and-limitations) · [License](LICENSE)
 
 **Want to develop the manager?** Start with the [developer handover](documents/AI_INDEPENDENT_HANDOVER.md) or read [how to contribute](documents/CONTRIBUTING.md).
 
@@ -18,81 +18,62 @@ This build is for evaluation on a clean test system. Native Lab Manager is inten
 
 Start with [installation](INSTALL.md) and the [disclaimer](DISCLAIMER.md). Installation, removal and manager maintenance operations report named stages, explicit checks, skipped work and failures. Initial dashboard password setup allows retry for invalid length or mismatched confirmation. Keep the complete verified package outside /gns3 for removal. Read the [testing limits](#testing-and-limitations) before choosing a machine.
 
+## Why use Native Lab Manager?
+
+A desktop running a lab may also be running your browser, terminal and course material. When several appliances boot together, the practical question is **how much of the computer can the whole lab use?** Native Lab Manager gives you one place to set that budget, see whether it took effect and stop the managed services before maintenance.
+
+GNS3 already runs directly on Linux, builds topologies and launches appliances. Keep using its GUI or Web UI to configure nodes, connect links and operate projects. Linux provides scheduling, memory accounting, swap and filesystems. The manager connects these tools through a local dashboard, a shared service group and checked maintenance procedures. The native execution path and available physical capacity stay the same.
+
+### Standalone native GNS3 or a managed installation?
+
+Both columns assume a physical Linux host. The left column includes work an administrator can do with ordinary Linux tools. The right describes this project's supported Ubuntu deployment.
+
+| Task | Standalone native GNS3 | GNS3 with Native Lab Manager |
+|---|---|---|
+| Build and run a topology | Choose templates, configure appliance RAM and vCPUs where supported, and start nodes in GNS3. | Same GNS3 workflow. Host limits apply across processes in the managed group. |
+| Limit total CPU time | An administrator can group workloads and set a Linux CPU quota. Per-node vCPU counts alone do not cap the group. | Set one aggregate quota for `gns3.slice` and compare it with observed limits. |
+| Choose logical CPUs | Apply affinity using Linux tools or service configuration. | Save an allowed CPU list for managed launches. Stop the workloads before changing it. |
+| Share CPU under contention | Configure scheduler weights on sibling cgroups. | Change the slice's relative CPU weight from Resources. |
+| Manage RAM pressure | Size appliances and configure host memory controls separately. | Set a hard maximum. The manager also derives a lower pressure threshold. |
+| Limit swap | Manage host swap and any per-group limits in Linux. | Set a separate ceiling on the group's swap consumption. |
+| Store and resize labs | Choose data paths and administer filesystem space, backups and resizing. | Start with a preallocated 15 GiB backing file. Preview expansion or reduction and run an authorized offline resize. |
+| Investigate load | Combine GNS3 status and logs with host tools for CPU, memory, sensors and disk use. | Compare host and managed measurements with service state, configuration checks and recent log excerpts. |
+| Notice trouble | Use native messages and any host monitoring you configure. | Eight manager alert categories cover resources, temperature, storage and operations while the dashboard samples data. |
+| Start, stop and recover | Use the native interface and your own server launch or service setup. | Separate server and GUI user services, a shared operation lock, graceful close and distinct guarded recovery actions. |
+
+### Set a budget on a small computer
+
+- **CPU time.** A quota of 2 means `CPUQuota=200%`. Over a scheduling period the group can consume about two logical CPUs' worth of time in total. Four busy threads can exhaust that budget early and wait. A quota neither reserves cores nor promises a particular throughput.
+- **CPU placement.** Affinity selects where a process may run. An allowed list of `0,1` permits those two logical CPUs when available. Other applications can still use them. The launchers apply the saved list on start. Check the running processes after restarting.
+- **CPU weight.** Under contention a weight of 50 gets roughly half the proportional share of a competing sibling at 100, assuming equally runnable work on the same CPUs and no tighter limits. Spare time can still be used up to the quota. Weight 50 does not mean a 50% cap.
+- **RAM.** The manager calculates `MemoryHigh` at 90% of the requested `MemoryMax`, rounded down to whole MiB. Above the high threshold Linux increases reclaim pressure and may throttle work. At the hard ceiling, failed reclaim can trigger an out-of-memory kill in the group. Save work and stop appliances before reducing limits.
+- **Swap.** `MemorySwapMax` bounds swap charged to the group. Zero prevents additional swap use. A higher ceiling creates no swap space and slow disk access can stall appliances. Check actual host availability first.
+
+**Example.** On a four-logical-CPU desktop with 16 GiB RAM, suppose other applications need about 8 GiB while you study. After installation, try a small lab with a two-CPU quota and a 6 GiB maximum (5,529 MiB high). Start one appliance at a time. Check host pressure, throttling and node behavior before adding another. The arithmetic leaves about 2 GiB of margin if those estimates hold. Linux does not reserve that margin.
+
+**Check fit before installing.** Allow at least four available logical CPUs, enough RAM for the initial 10 GiB ceiling plus the desktop, and 26 GiB free on the filesystem holding `/var/lib`. Lowering a limit later does not waive the prerequisites. See the [installation requirements](INSTALL.md#requirements).
+
+### When to keep a standalone installation
+
+An existing, well-tuned Linux installation may already have suitable service units, storage and monitoring. This installer expects a clean system. It introduces a dashboard account, user services, a privileged storage workflow and an up-front disk commitment. A tight cap can lengthen boot or disrupt timing-sensitive labs. Slow storage, limited RAM and unsupported sensors still matter. Use fewer or smaller appliances if the lab cannot fit. No comparative performance gain has been measured.
+
 ## Deployment architecture and comparison
 
 Native Lab Manager is an independent management layer for a native GNS3 installation on Ubuntu Desktop. On a physical Linux host, this is already a bare-metal deployment: GNS3 runs without an intermediate GNS3 VM, and compatible QEMU workloads use the host's KVM acceleration. Standard GNS3 also supports native Linux and dedicated physical servers. Native Lab Manager does not introduce a hypervisor, change GNS3's simulation engine or require a GNS3 VM.
 
 ### Detailed system architecture
 
-```mermaid
-flowchart TD
-  subgraph UI["Local operator interfaces"]
-    M["Manager browser :8765"]
-    W["Native GNS3 Web UI :3080"]
-    G["GNS3 Desktop GUI"]
-  end
-  subgraph HOST["Ubuntu Desktop 24.04 - physical Linux host"]
-    D["Manager Python service<br/>Session, request token, validation, monitoring"]
-    E["Lifecycle and resource executors<br/>Shared operation lock"]
-    P["Polkit authorization<br/>Privileged storage helper"]
-    S["systemd user services<br/>gns3.slice / cgroup v2"]
-    C["Native GNS3 Server 3.0.6<br/>Controller and compute"]
-    Q["QEMU appliance processes"]
-    V["VPCS processes"]
-    U["uBridge / virtual links"]
-    T["Dedicated ext4 at /gns3<br/>Projects, images, configs, logs"]
-    K["Linux kernel<br/>KVM, scheduling, memory, networking, VFS"]
-    B["Preallocated backing file<br/>Host ext4 filesystem"]
-  end
-  H["Physical CPU / RAM / SSD / NIC"]
-  M --> D
-  W --> C
-  G --> C
-  D --> E --> S
-  D --> P --> T
-  D -. "read-only observations" .-> K
-  S -. "limits and lifecycle" .-> C
-  S -. "managed GUI service" .-> G
-  C --> Q
-  C --> V
-  C --> U
-  C --> T
-  Q -->|"KVM acceleration"| K
-  V --> K
-  U --> K
-  T --> B --> K
-  K --> H
-```
+![Local dashboard, Linux services, native GNS3 and managed storage](documents/diagrams/native-architecture.svg)
+
+[PNG fallback](documents/diagrams/native-architecture.png) · [Editable source](documents/diagrams/native-architecture.mmd)
 
 Manager commands control host services, resource settings and the dedicated storage. GNS3's native interfaces communicate with the controller separately. Virtual lab packets use the native GNS3 link mechanisms, not the manager dashboard. QEMU appliances still run as individual virtual machines; the absent intermediate VM is the *GNS3 server VM*, not the individual appliance VMs. VPCS and uBridge run as ordinary host processes. The 15 GiB initial allocation is a backing-file capacity, not an appliance RAM reservation. The manager dashboard is not in the appliance data path.
 
 ### Virtualization stack comparison
 
-```mermaid
-flowchart TB
-  subgraph A["Native Lab Manager"]
-    direction TB
-    A1["QEMU virtual appliances"] --> A2["Native GNS3 Server"]
-    AM["Native Lab Manager"] -. "host management" .-> A2
-    A2 --> A3["Ubuntu Desktop + host KVM"] --> A4["Physical hardware"]
-  end
-  subgraph B["Standard native / bare-metal GNS3"]
-    direction TB
-    B1["QEMU virtual appliances"] --> B2["Native GNS3 Server"]
-    B2 --> B3["Linux + host KVM"] --> B4["Physical hardware"]
-  end
-  subgraph C["GNS3 VM on hosted hypervisor"]
-    direction TB
-    C1["QEMU virtual appliances"] --> C2["GNS3 Server"]
-    C2 --> C3["GNS3 VM - guest Linux / guest KVM"]
-    C3 --> C4["VMware Workstation / VirtualBox"] --> C5["Host OS"] --> C6["Physical hardware"]
-  end
-  subgraph D["Bare-metal EVE-NG"]
-    direction TB
-    D1["QEMU virtual appliances"] --> D2["EVE-NG platform"]
-    D2 --> D3["Linux + host KVM"] --> D4["Physical hardware"]
-  end
-```
+![Four deployment stacks showing where a server VM and KVM sit](documents/diagrams/deployment-stacks.svg)
+
+[PNG fallback](documents/diagrams/deployment-stacks.png) · [Editable source](documents/diagrams/deployment-stacks.mmd)
 
 The following compares representative deployment models, not every available installation or configuration. The hosted-hypervisor column specifically means a **GNS3 server inside a GNS3 VM** on VMware Workstation or VirtualBox. A GNS3 GUI on the host can still talk to that server. If using KVM inside the guest, hardware-assisted nested virtualization must be exposed and supported by the host stack; other appliance types can have different requirements.
 
@@ -109,9 +90,9 @@ The following compares representative deployment models, not every available ins
 
 The Native Lab Manager contribution is the integrated installation and removal workflow, browser-based lifecycle and resource controls, monitoring, dedicated storage and management safety checks. Avoiding an intermediate server VM avoids that deployment layer, but actual CPU, RAM, storage and network performance depend on workloads, versions, settings and hardware. No comparative benchmark has been performed. Standard native GNS3 and bare-metal EVE-NG can already use host KVM; no superiority, scalability or production-readiness claim is made. References describe supported deployment models, not verification of all platforms or appliances by this project.
 
-**Upstream references:** [GNS3 local-server setup](https://docs.gns3.com/docs/getting-started/setup-wizard-local-server), [GNS3 on a remote server](https://docs.gns3.com/docs/getting-started/installation/remote-server), [GNS3 VM deployment options](https://docs.gns3.com/docs-3.1-en/gns3-vm/gns3-vm-usage), [EVE-NG Professional Cookbook, system requirements](https://www.eve-ng.net/wp-content/uploads/2025/12/EVE-PE-BOOK-6.4-5-2025.pdf#page=12).
+**Upstream references:** [GNS3 local-server setup](https://docs.gns3.com/docs/getting-started/setup-wizard-local-server), [GNS3 on a remote server](https://docs.gns3.com/docs/getting-started/installation/remote-server), [GNS3 VM deployment options](https://docs.gns3.com/docs-3.1-en/gns3-vm/gns3-vm-usage), [EVE-NG supported systems](https://www.eve-ng.net/index.php/supported-hardware-and-software-systems/).
 
-**[User guide with architecture addendum (PDF, documentation revision 1)](documents/native-lab-manager-1.0.0-user-guide-docs-r1.pdf).** The original v1.0.0 release assets remain unchanged.
+[R2 illustrated user guide](documents/native-lab-manager-1.0.0-user-guide-docs-r2.pdf) · [Linux controls and resizing](documents/ARCHITECTURE.md#how-the-controls-reach-linux) · [Earlier R1 guide](documents/native-lab-manager-1.0.0-user-guide-docs-r1.pdf). The original v1.0.0 release assets remain unchanged.
 
 ## Supported GNS3 version
 
@@ -133,6 +114,8 @@ Open Native Lab Manager at http://127.0.0.1:8765/. Sign in as `admin` with the d
 Stop workloads before lowering memory or swap. Restart managed processes after changing CPU affinity. Before resizing storage, verify an independent backup and stop appliances, GUI and server. Check the preview and administrator prompt. A pending recovery guard means the last operation needs attention. Never force a mount, truncate the disk or delete the guard to get past an error.
 
 ## Dedicated storage allocation safety
+
+Expansion grows the backing file before ext4. Reduction checks the safe minimum and verifies the smaller filesystem before shortening the file. Both require downtime and administrator authorization. Check the resulting mount and usable space before restarting. A separate mount on the same physical drive cannot replace an independent backup.
 
 The managed 15 GiB backing disk is reserved on an ext4 host filesystem under /var/lib. RC.7 initializes inode tables and the journal at creation, requires offline inode-table initialization during resize, and verifies that every filesystem group reports initialized inode tables before remount. The physical allocation check includes both allocated block count and complete FIEMAP logical extent coverage, including allocated unwritten extents. Missing or ambiguous mappings fail verification. A failed resize retains the startup guard.
 

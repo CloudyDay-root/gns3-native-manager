@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" width="1200" height="840" role="img" aria-labelledby="title desc">
+<title id="title">One Ubuntu host, two control paths</title><desc id="desc">The dashboard controls user services and the storage helper. The GNS3 clients connect directly to the server. Both use the Linux host.</desc>
+<rect x="0" y="0" width="1200" height="840" rx="0" fill="#f5f8fb" stroke="none" stroke-width="2"/>
+<text x="34" y="50" text-anchor="start" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="36" font-weight="700">One Ubuntu host, two control paths</text>
+<text x="34" y="87" text-anchor="start" fill="#40586b" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400">Arrows show control or dependency. Lab traffic stays in the native GNS3 network.</text>
+<rect x="32" y="118" width="550" height="54" rx="10" fill="#006c63" stroke="none" stroke-width="2"/>
+<text x="307" y="154" text-anchor="middle" fill="white" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">01    Host management</text>
+<rect x="32" y="190" width="550" height="82" rx="10" fill="white" stroke="#c9d8e4" stroke-width="2"/>
+<text x="307.0" y="228.0" text-anchor="middle" fill="#006c63" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">Local browser</text>
+<text x="307.0" y="258.0" text-anchor="middle" fill="#40586b" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400">Manager dashboard on 127.0.0.1:8765</text>
+<path d="M307 272V289" stroke="#006c63" stroke-width="3"/><path d="M300 285h14l-7 10Z" fill="#006c63"/>
+<rect x="32" y="295" width="550" height="82" rx="10" fill="white" stroke="#c9d8e4" stroke-width="2"/>
+<text x="307.0" y="333.0" text-anchor="middle" fill="#006c63" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">Dashboard service</text>
+<text x="307.0" y="363.0" text-anchor="middle" fill="#40586b" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400">Session checks, sampling and activity log</text>
+<path d="M307 377V394" stroke="#006c63" stroke-width="3"/><path d="M300 390h14l-7 10Z" fill="#006c63"/>
+<rect x="32" y="400" width="550" height="82" rx="10" fill="white" stroke="#c9d8e4" stroke-width="2"/>
+<text x="307.0" y="438.0" text-anchor="middle" fill="#006c63" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">Lifecycle and resource executors</text>
+<text x="307.0" y="468.0" text-anchor="middle" fill="#40586b" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400">Shared operation lock and validation</text>
+<path d="M307 482V499" stroke="#006c63" stroke-width="3"/><path d="M300 495h14l-7 10Z" fill="#006c63"/>
+<rect x="32" y="505" width="550" height="82" rx="10" fill="white" stroke="#c9d8e4" stroke-width="2"/>
+<text x="307.0" y="543.0" text-anchor="middle" fill="#006c63" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">User services and cgroup v2</text>
+<text x="307.0" y="573.0" text-anchor="middle" fill="#40586b" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400">gns3.slice controls the server and GUI</text>
+<rect x="618" y="118" width="550" height="54" rx="10" fill="#24559a" stroke="none" stroke-width="2"/>
+<text x="893" y="154" text-anchor="middle" fill="white" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">02    Lab operation</text>
+<rect x="618" y="190" width="550" height="82" rx="10" fill="white" stroke="#c9d8e4" stroke-width="2"/>
+<text x="893.0" y="228.0" text-anchor="middle" fill="#24559a" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">GNS3 desktop GUI or Web UI</text>
+<text x="893.0" y="258.0" text-anchor="middle" fill="#40586b" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400">Separate controller credentials</text>
+<path d="M893 272V289" stroke="#24559a" stroke-width="3"/><path d="M886 285h14l-7 10Z" fill="#24559a"/>
+<rect x="618" y="295" width="550" height="82" rx="10" fill="white" stroke="#c9d8e4" stroke-width="2"/>
+<text x="893.0" y="333.0" text-anchor="middle" fill="#24559a" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">GNS3 Server 3.0.6</text>
+<text x="893.0" y="363.0" text-anchor="middle" fill="#40586b" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400">Controller and compute on 127.0.0.1:3080</text>
+<path d="M893 377V394" stroke="#24559a" stroke-width="3"/><path d="M886 390h14l-7 10Z" fill="#24559a"/>
+<rect x="618" y="400" width="550" height="82" rx="10" fill="white" stroke="#c9d8e4" stroke-width="2"/>
+<text x="893.0" y="438.0" text-anchor="middle" fill="#24559a" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">Appliances and virtual links</text>
+<text x="893.0" y="468.0" text-anchor="middle" fill="#40586b" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400">QEMU, VPCS and uBridge processes</text>
+<path d="M893 482V499" stroke="#24559a" stroke-width="3"/><path d="M886 495h14l-7 10Z" fill="#24559a"/>
+<rect x="618" y="505" width="550" height="82" rx="10" fill="white" stroke="#c9d8e4" stroke-width="2"/>
+<text x="893.0" y="543.0" text-anchor="middle" fill="#24559a" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">Native host facilities</text>
+<text x="893.0" y="573.0" text-anchor="middle" fill="#40586b" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400">KVM for compatible guests and Linux networking</text>
+<rect x="32" y="615" width="1136" height="111" rx="10" fill="#fbefdf" stroke="none" stroke-width="2"/>
+<text x="55" y="650" text-anchor="start" fill="#8b4b15" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">Separate storage operation</text>
+<text x="55" y="685" text-anchor="start" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">Dashboard → Polkit authorization → privileged helper → ext4 mounted at /gns3</text>
+<text x="55" y="712" text-anchor="start" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400">Projects, images, configuration and logs share a preallocated 15 GiB file on host ext4.</text>
+<rect x="32" y="746" width="1136" height="70" rx="10" fill="#132f48" stroke="none" stroke-width="2"/>
+<text x="600" y="790" text-anchor="middle" fill="white" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700">Linux kernel    /    CPU scheduling    /    RAM    /    Physical disk    /    Network interfaces</text>
+</svg>

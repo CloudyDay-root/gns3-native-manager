@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" width="1200" height="840" role="img" aria-labelledby="title desc">
+<title id="title">Where the lab server runs</title><desc id="desc">The two native GNS3 stacks share host KVM. The hosted GNS3 VM adds a guest and a hypervisor. Bare-metal EVE-NG also uses host KVM.</desc>
+<rect x="0" y="0" width="1200" height="840" rx="0" fill="#f5f8fb" stroke="none" stroke-width="2"/>
+<text x="34" y="52" text-anchor="start" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="36" font-weight="700">Where the lab server runs</text>
+<text x="34" y="90" text-anchor="start" fill="#40586b" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400">Read downward from the appliance to the physical host. Each card shows one deployment.</text>
+<rect x="32" y="119" width="550" height="330" rx="12" fill="white" stroke="#c9d8e4" stroke-width="2"/>
+<rect x="32" y="119" width="550" height="52" rx="10" fill="#006c63" stroke="none" stroke-width="2"/>
+<text x="307" y="154" text-anchor="middle" fill="white" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">01    Managed native GNS3</text>
+<rect x="48" y="183" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="307" y="210" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">QEMU appliance VMs</text>
+<path d="M307 221V229" stroke="#40586b" stroke-width="3"/><path d="M300 225h14l-7 10Z" fill="#40586b"/>
+<rect x="48" y="235" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="307" y="262" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">Native GNS3 Server</text>
+<path d="M307 273V281" stroke="#40586b" stroke-width="3"/><path d="M300 277h14l-7 10Z" fill="#40586b"/>
+<rect x="48" y="287" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="307" y="314" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">Ubuntu Desktop with host KVM</text>
+<path d="M307 325V333" stroke="#40586b" stroke-width="3"/><path d="M300 329h14l-7 10Z" fill="#40586b"/>
+<rect x="48" y="339" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="307" y="366" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">Physical hardware</text>
+<text x="307" y="425" text-anchor="middle" fill="#006c63" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700">Manager controls host services alongside GNS3.</text>
+<rect x="618" y="119" width="550" height="330" rx="12" fill="white" stroke="#c9d8e4" stroke-width="2"/>
+<rect x="618" y="119" width="550" height="52" rx="10" fill="#24559a" stroke="none" stroke-width="2"/>
+<text x="893" y="154" text-anchor="middle" fill="white" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">02    Standalone native GNS3</text>
+<rect x="634" y="183" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="893" y="210" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">QEMU appliance VMs</text>
+<path d="M893 221V229" stroke="#40586b" stroke-width="3"/><path d="M886 225h14l-7 10Z" fill="#40586b"/>
+<rect x="634" y="235" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="893" y="262" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">Native GNS3 Server</text>
+<path d="M893 273V281" stroke="#40586b" stroke-width="3"/><path d="M886 277h14l-7 10Z" fill="#40586b"/>
+<rect x="634" y="287" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="893" y="314" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">Linux with host KVM</text>
+<path d="M893 325V333" stroke="#40586b" stroke-width="3"/><path d="M886 329h14l-7 10Z" fill="#40586b"/>
+<rect x="634" y="339" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="893" y="366" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">Physical hardware</text>
+<text x="893" y="425" text-anchor="middle" fill="#24559a" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700">Operator administers host services directly.</text>
+<rect x="32" y="469" width="550" height="330" rx="12" fill="white" stroke="#c9d8e4" stroke-width="2"/>
+<rect x="32" y="469" width="550" height="52" rx="10" fill="#8b4b15" stroke="none" stroke-width="2"/>
+<text x="307" y="504" text-anchor="middle" fill="white" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">03    Hosted GNS3 VM</text>
+<rect x="48" y="533" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="307" y="560" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">QEMU appliance VMs and GNS3 Server</text>
+<path d="M307 571V579" stroke="#40586b" stroke-width="3"/><path d="M300 575h14l-7 10Z" fill="#40586b"/>
+<rect x="48" y="585" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="307" y="612" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">Guest Linux with KVM if exposed</text>
+<path d="M307 623V631" stroke="#40586b" stroke-width="3"/><path d="M300 627h14l-7 10Z" fill="#40586b"/>
+<rect x="48" y="637" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="307" y="664" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">VMware Workstation or VirtualBox</text>
+<path d="M307 675V683" stroke="#40586b" stroke-width="3"/><path d="M300 679h14l-7 10Z" fill="#40586b"/>
+<rect x="48" y="689" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="307" y="716" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">Host operating system</text>
+<path d="M307 727V735" stroke="#40586b" stroke-width="3"/><path d="M300 731h14l-7 10Z" fill="#40586b"/>
+<rect x="48" y="741" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="307" y="768" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">Physical hardware</text>
+<rect x="618" y="469" width="550" height="330" rx="12" fill="white" stroke="#c9d8e4" stroke-width="2"/>
+<rect x="618" y="469" width="550" height="52" rx="10" fill="#24559a" stroke="none" stroke-width="2"/>
+<text x="893" y="504" text-anchor="middle" fill="white" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700">04    Bare-metal EVE-NG</text>
+<rect x="634" y="533" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="893" y="560" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">QEMU appliance VMs</text>
+<path d="M893 571V579" stroke="#40586b" stroke-width="3"/><path d="M886 575h14l-7 10Z" fill="#40586b"/>
+<rect x="634" y="585" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="893" y="612" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">EVE-NG platform</text>
+<path d="M893 623V631" stroke="#40586b" stroke-width="3"/><path d="M886 627h14l-7 10Z" fill="#40586b"/>
+<rect x="634" y="637" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="893" y="664" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">Linux with host KVM</text>
+<path d="M893 675V683" stroke="#40586b" stroke-width="3"/><path d="M886 679h14l-7 10Z" fill="#40586b"/>
+<rect x="634" y="689" width="518" height="38" rx="6" fill="#edf3f8" stroke="none" stroke-width="2"/>
+<text x="893" y="716" text-anchor="middle" fill="#132f48" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400">Physical hardware</text>
+<text x="893" y="775" text-anchor="middle" fill="#24559a" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700">Dedicated host in this example.</text>
+</svg>

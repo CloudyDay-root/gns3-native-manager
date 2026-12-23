@@ -1,0 +1,37 @@
+flowchart TD
+  subgraph UI["Local operator interfaces"]
+    M["Manager browser :8765"]
+    W["Native GNS3 Web UI :3080"]
+    G["GNS3 Desktop GUI"]
+  end
+  subgraph HOST["Ubuntu Desktop 24.04 - physical Linux host"]
+    D["Manager Python service<br/>Session, request token, validation, monitoring"]
+    E["Lifecycle and resource executors<br/>Shared operation lock"]
+    P["Polkit authorization<br/>Privileged storage helper"]
+    S["systemd user services<br/>gns3.slice / cgroup v2"]
+    C["Native GNS3 Server 3.0.6<br/>Controller and compute"]
+    Q["QEMU appliance processes"]
+    V["VPCS processes"]
+    U["uBridge / virtual links"]
+    T["Dedicated ext4 at /gns3<br/>Projects, images, configs, logs"]
+    K["Linux kernel<br/>KVM, scheduling, memory, networking, VFS"]
+    B["Preallocated backing file<br/>Host ext4 filesystem"]
+  end
+  H["Physical CPU / RAM / SSD / NIC"]
+  M --> D
+  W --> C
+  G --> C
+  D --> E --> S
+  D --> P --> T
+  D -. "read-only observations" .-> K
+  S -. "limits and lifecycle" .-> C
+  S -. "managed GUI service" .-> G
+  C --> Q
+  C --> V
+  C --> U
+  C --> T
+  Q -->|"KVM acceleration"| K
+  V --> K
+  U --> K
+  T --> B --> K
+  K --> H

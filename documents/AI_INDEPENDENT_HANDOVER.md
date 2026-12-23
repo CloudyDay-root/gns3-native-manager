@@ -28,6 +28,12 @@ Include these details in the pull request or a local work note. Use synthetic ex
 
 If using an AI assistant, provide the relevant public files, the issue and a small synthetic example. Keep private logs, local paths, tokens, backups, images and databases out of prompts. Review suggested commands before executing them. The [disclaimer](../DISCLAIMER.md) covers AI assistance and operational risks.
 
+## Documentation revision 2
+
+Read [Why use Native Lab Manager?](../README.md#why-use-native-lab-manager) for the operator decision, [Architecture](ARCHITECTURE.md#how-the-controls-reach-linux) for implementation paths and [Testing](TESTING.md#documentation-revision-2) for diagram and print checks. The [current guide](native-lab-manager-1.0.0-user-guide-docs-r2.pdf) adds pages 18–23 to the original 17-page manual. The two editable SVGs also work as static figures. Keep the PNGs and Mermaid sources alongside them.
+
+When changing a resource example, check the initial slice, executor and setter, then update the README, architecture and print supplement together. Regenerate the source manifest after reviewing the document list. Leave the v1.0.0 tag, release checksums and release assets intact. R2 adds no runtime behavior or new deployment evidence.
+
 ## Documentation revision 1
 
 See [architecture and deployment comparison](ARCHITECTURE.md#deployment-architecture-and-comparison) and the [revised PDF user guide](native-lab-manager-1.0.0-user-guide-docs-r1.pdf). This is a documentation-only revision after v1.0.0; preserve the original release tag and package checksums. Standard native GNS3 also supports bare-metal Linux. The project adds host management, not a new hypervisor. No benchmark or extended compatibility claim.

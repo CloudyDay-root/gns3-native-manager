@@ -1,5 +1,11 @@
 # Changelog
 
+## Documentation revision 2 · 23 December 2026
+
+- Explain [why to use the manager](../README.md#why-use-native-lab-manager), when standalone Linux administration may fit better and how an aggregate lab budget differs from appliance settings.
+- Document Linux resource controls, resize order, monitoring and operational limits in [Architecture](ARCHITECTURE.md#how-the-controls-reach-linux). Replace embedded diagrams with local SVGs, PNG alternatives and editable sources.
+- Add the [23-page R2 guide](native-lab-manager-1.0.0-user-guide-docs-r2.pdf). Keep the R1 guide and original stable assets. This revision changes documentation only.
+
 ## Documentation revision 1 · 21 December 2026
 
 - Add detailed management and virtualization diagrams, native GNS3 / hosted GNS3 VM / bare-metal EVE-NG comparison and a PDF architecture addendum. Correctly identify native GNS3 as an existing bare-metal option; no performance claims.

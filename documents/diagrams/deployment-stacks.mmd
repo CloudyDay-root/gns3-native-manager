@@ -1,0 +1,23 @@
+flowchart TB
+  subgraph A["Native Lab Manager"]
+    direction TB
+    A1["QEMU virtual appliances"] --> A2["Native GNS3 Server"]
+    AM["Native Lab Manager"] -. "host management" .-> A2
+    A2 --> A3["Ubuntu Desktop + host KVM"] --> A4["Physical hardware"]
+  end
+  subgraph B["Standard native / bare-metal GNS3"]
+    direction TB
+    B1["QEMU virtual appliances"] --> B2["Native GNS3 Server"]
+    B2 --> B3["Linux + host KVM"] --> B4["Physical hardware"]
+  end
+  subgraph C["GNS3 VM on hosted hypervisor"]
+    direction TB
+    C1["QEMU virtual appliances"] --> C2["GNS3 Server"]
+    C2 --> C3["GNS3 VM - guest Linux / guest KVM"]
+    C3 --> C4["VMware Workstation / VirtualBox"] --> C5["Host OS"] --> C6["Physical hardware"]
+  end
+  subgraph D["Bare-metal EVE-NG"]
+    direction TB
+    D1["QEMU virtual appliances"] --> D2["EVE-NG platform"]
+    D2 --> D3["Linux + host KVM"] --> D4["Physical hardware"]
+  end

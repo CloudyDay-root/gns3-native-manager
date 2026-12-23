@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 files = [Path(line[66:]) for line in Path('SHA256SUMS').read_text().splitlines()]
 for path in files:
-    if path.suffix.lower() == ".pdf":
+    if path.suffix.lower() in (".pdf", ".png"):
         continue  # Binary documentation is covered by the checksum manifest.
     text = path.read_text()
     first = text.splitlines()[0]
@@ -20,7 +20,7 @@ for path in files:
         compile(text, str(path), 'exec')
     elif first.startswith('#!') and first.endswith(('bash', '/sh')):
         subprocess.run(['bash' if first.endswith('bash') else 'sh', '-n', str(path)], check=True)
-    elif path.suffix == '.policy':
+    elif path.suffix in ('.policy', '.svg'):
         ET.parse(path)
 names = Path('runtime.list').read_text().splitlines()
 assert sorted(names) == sorted(p.name for p in Path('runtime').iterdir())
@@ -123,3 +123,27 @@ sudo fstrim --dry-run --listed-in /etc/fstab:/proc/self/mountinfo --verbose --qu
 ```
 
 The verifier loads the installed helper definitions without invoking its mutation entry point. Expect a physical coverage PASS, no pending marker, and no managed /gns3 entry in the trim dry-run output. A dry run does not verify the behavior of an actual timer invocation. Do not manually trim /gns3. If verification fails, stop managed workloads and preserve the disk; do not delete a guard or retry blindly.
+
+## Documentation revision 2
+
+The [R2 guide](native-lab-manager-1.0.0-user-guide-docs-r2.pdf) preserves the 17 stable manual pages and appends six new pages. R1 remains available for comparison. R2 does not require an installation, service restart or live lab.
+
+1. From the repository root compare the [decision table](../README.md#why-use-native-lab-manager) with [Linux controls](ARCHITECTURE.md#how-the-controls-reach-linux) and pages 18–21 of the guide. Check the aggregate CPU example and the 6 GiB example against the slice and setter. Preserve the distinction between lab and host measurements.
+2. The editable SVGs in [diagrams](diagrams/) define the R2 artwork. Edit text and shapes directly in a vector editor or text editor. Retain the title, description, viewBox and readable contrast. The matching `.mmd` files preserve the original editable Mermaid graphs. Keep their component relationships aligned when changing the design. R2 uses a hand-laid-out SVG, so rendering the graphs alone will not reproduce its typography or layout.
+3. Render each SVG to a PNG at twice the intrinsic dimensions. Compare the labels, arrows and spacing in both formats and open both Markdown pages to check relative paths. No Mermaid runtime or external fonts are required to view the PNGs.
+4. For a new edition, keep the stable manual intact and append an A4 supplement covering the decision, comparison, controls, operations and two figures in that order. Review exported pages at normal size and zoom. Verify selectable body text, page bounds and the preserved manual links. Do not overwrite the release PDF.
+
+Example checks from the repository root with librsvg and Poppler tools available. Render into a temporary directory for review. Compare visually because encoders may produce different bytes.
+
+```bash
+preview=$(mktemp -d)
+for name in native-architecture deployment-stacks; do
+  rsvg-convert -w 2400 -h 1680 "documents/diagrams/$name.svg" -o "$preview/$name.png"
+done
+guide=documents/native-lab-manager-1.0.0-user-guide-docs-r2.pdf
+pdfinfo "$guide"
+pdfinfo -url "$guide"
+pdftotext -f 18 -l 23 -layout "$guide" -
+pdftoppm -f 18 -l 23 -scale-to 1200 -png "$guide" "$preview/page"
+sha256sum -c --quiet SHA256SUMS
+```
